@@ -343,4 +343,37 @@ describe("POST /api/events/:id/book", () => {
     expect(await getInventory()).toBe(1);
     expect(await getBookings()).toHaveLength(1);
   });
+
+  it("should reject booking using a deleted user's token", async () => {
+  // Token remains valid, but user no longer exists.
+  await database.db
+    .delete(users)
+    .where(eq(users.id, userId));
+
+  const response = await bookEvent({
+    tickets: 2,
+  });
+
+  expect(response.status).toBe(401);
+
+  expect(response.body.error.code).toBe(
+    "UNAUTHORIZED"
+  );
+});
+
+it("should preserve inventory when booking user no longer exists", async () => {
+  await database.db
+    .delete(users)
+    .where(eq(users.id, userId));
+
+  const response = await bookEvent({
+    tickets: 2,
+  });
+
+  expect(response.status).toBe(401);
+
+  expect(await getInventory()).toBe(5);
+
+  expect(await getBookings()).toHaveLength(0);
+});
 });
