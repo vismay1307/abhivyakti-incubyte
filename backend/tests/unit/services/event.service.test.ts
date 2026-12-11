@@ -21,6 +21,7 @@ describe("Event Service", () => {
   updateEvent: vi.fn(),
   deleteEvent: vi.fn(),
   searchEvents: vi.fn(),
+  addSeats: vi.fn(),
 };
 describe("searchEvents", () => {
   it("should pass search filters to the repository", async () => {
@@ -483,6 +484,90 @@ describe("deleteEvent", () => {
 
     await expect(
       service.deleteEvent(id)
+    ).rejects.toThrow("Database unavailable");
+  });
+});
+describe("addSeats", () => {
+  const id = databaseEvent.id;
+
+  it("should increase available seats", async () => {
+    repository.addSeats.mockResolvedValue({
+      ...databaseEvent,
+      available_seats: 150,
+    });
+
+    const result = await service.addSeats(id, {
+      seats: 50,
+    });
+
+    expect(result.availableSeats).toBe(150);
+
+    expect(repository.addSeats).toHaveBeenCalledWith(
+      id,
+      50
+    );
+  });
+
+  it("should add seats to a sold-out event", async () => {
+    repository.addSeats.mockResolvedValue({
+      ...databaseEvent,
+      available_seats: 20,
+    });
+
+    const result = await service.addSeats(id, {
+      seats: 20,
+    });
+
+    expect(result.availableSeats).toBe(20);
+  });
+
+  it("should reject seat additions to missing events", async () => {
+    repository.addSeats.mockResolvedValue(null);
+
+    await expect(
+      service.addSeats(id, { seats: 50 })
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      code: "NOT_FOUND",
+      message: "Event not found",
+    });
+  });
+
+  it("should handle PostgreSQL integer overflow", async () => {
+    repository.addSeats.mockRejectedValue({
+      code: "22003",
+    });
+
+    await expect(
+      service.addSeats(id, { seats: 50 })
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "SEAT_LIMIT_EXCEEDED",
+    });
+  });
+
+  it("should handle wrapped PostgreSQL overflow errors", async () => {
+    repository.addSeats.mockRejectedValue({
+      cause: {
+        code: "22003",
+      },
+    });
+
+    await expect(
+      service.addSeats(id, { seats: 50 })
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "SEAT_LIMIT_EXCEEDED",
+    });
+  });
+
+  it("should propagate unexpected repository errors", async () => {
+    repository.addSeats.mockRejectedValue(
+      new Error("Database unavailable")
+    );
+
+    await expect(
+      service.addSeats(id, { seats: 50 })
     ).rejects.toThrow("Database unavailable");
   });
 });
