@@ -1,20 +1,29 @@
 import { eq } from "drizzle-orm";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+
+import type {
+  NodePgDatabase,
+} from "drizzle-orm/node-postgres";
 
 import { users } from "../db/schema/users.js";
 
+// Complete database user type
 export type User = typeof users.$inferSelect;
 
+// Required fields for creating a user
 export type CreateUserInput = Pick<
   typeof users.$inferInsert,
   "full_name" | "email" | "password_hash"
 >;
 
 export class UserRepository {
-  constructor(private readonly db: NodePgDatabase) {}
+  constructor(
+    private readonly db: NodePgDatabase
+  ) {}
 
-  // Create a new user
-  async createUser(input: CreateUserInput): Promise<User> {
+  // Insert a new user into PostgreSQL
+  async createUser(
+    input: CreateUserInput
+  ): Promise<User> {
     const [user] = await this.db
       .insert(users)
       .values({
@@ -31,8 +40,10 @@ export class UserRepository {
     return user;
   }
 
-  // Find user by email
-  async findByEmail(email: string): Promise<User | null> {
+  // Find an existing user by email
+  async findByEmail(
+    email: string
+  ): Promise<User | null> {
     const [user] = await this.db
       .select()
       .from(users)
