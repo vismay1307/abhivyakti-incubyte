@@ -14,10 +14,14 @@ import type { CreateEventInput } from "../../../src/validators/event.validators.
 
 describe("Event Service", () => {
   const repository = {
-    findByEventCode: vi.fn(),
-    createEvent: vi.fn(),
-    findUpcomingEvents: vi.fn(),
-  };
+  findByEventCode: vi.fn(),
+  createEvent: vi.fn(),
+  findUpcomingEvents: vi.fn(),
+  findById: vi.fn(),
+  updateEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+  searchEvents: vi.fn(),
+};
 
   const service = new EventService(repository);
 
@@ -257,6 +261,125 @@ describe("Event Service", () => {
 
     await expect(
       service.getUpcomingEvents()
+    ).rejects.toThrow("Database unavailable");
+  });
+});
+describe("updateEvent", () => {
+  const id = databaseEvent.id;
+
+  beforeEach(() => {
+    repository.findById.mockResolvedValue(databaseEvent);
+    repository.findByEventCode.mockResolvedValue(null);
+    repository.updateEvent.mockResolvedValue(databaseEvent);
+  });
+
+  it("should update event details", async () => {
+    repository.updateEvent.mockResolvedValue({
+      ...databaseEvent,
+      name: "Updated Festival",
+    });
+
+    const result = await service.updateEvent(id, {
+      name: "Updated Festival",
+    });
+
+    expect(result.name).toBe("Updated Festival");
+
+    expect(repository.updateEvent).toHaveBeenCalledWith(
+      id,
+      { name: "Updated Festival" }
+    );
+  });
+
+  it("should convert API fields into database fields", async () => {
+    await service.updateEvent(id, {
+      eventCode: "NEW2027",
+      eventDate: "2099-03-01T10:00:00Z",
+      ticketPrice: 599,
+      availableSeats: 150,
+    });
+
+    expect(repository.updateEvent).toHaveBeenCalledWith(id, {
+      event_code: "NEW2027",
+      event_date: new Date("2099-03-01T10:00:00Z"),
+      ticket_price: "599.00",
+      available_seats: 150,
+    });
+  });
+
+  it("should reject updates to a missing event", async () => {
+    repository.findById.mockResolvedValue(null);
+
+    await expect(
+      service.updateEvent(id, { name: "Updated Event" })
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      code: "NOT_FOUND",
+    });
+
+    expect(repository.updateEvent).not.toHaveBeenCalled();
+  });
+
+  it("should reject an event code belonging to another event", async () => {
+    repository.findByEventCode.mockResolvedValue({
+      ...databaseEvent,
+      id: "another-event-id",
+      event_code: "NEW2027",
+    });
+
+    await expect(
+      service.updateEvent(id, { eventCode: "NEW2027" })
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: "CONFLICT",
+    });
+
+    expect(repository.updateEvent).not.toHaveBeenCalled();
+  });
+
+  it("should allow retaining the same event code", async () => {
+    repository.findByEventCode.mockResolvedValue(databaseEvent);
+
+    await expect(
+      service.updateEvent(id, {
+        eventCode: databaseEvent.event_code,
+      })
+    ).resolves.toMatchObject({
+      eventCode: databaseEvent.event_code,
+    });
+  });
+
+  it("should handle concurrent duplicate code updates", async () => {
+    repository.updateEvent.mockRejectedValue({
+      cause: { code: "23505" },
+    });
+
+    await expect(
+      service.updateEvent(id, { eventCode: "NEW2027" })
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: "CONFLICT",
+    });
+  });
+
+  it("should handle an event deleted during update", async () => {
+    repository.updateEvent.mockResolvedValue(null);
+
+    await expect(
+      service.updateEvent(id, { name: "Updated Event" })
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("should propagate unexpected database errors", async () => {
+    repository.updateEvent.mockRejectedValue(
+      new Error("Database unavailable")
+    );
+
+    await expect(
+      service.updateEvent(id, { name: "Updated Event" })
     ).rejects.toThrow("Database unavailable");
   });
 });
