@@ -37,5 +37,11 @@ router.put(
   requireRole("admin"),
   eventController.updateEvent
 );
+router.delete(
+  "/:id",
+  authenticate,
+  requireRole("admin"),
+  eventController.deleteEvent
+);
   return router;
 };

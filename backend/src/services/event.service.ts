@@ -18,6 +18,7 @@ export type EventServiceRepository = Pick<
   | "findUpcomingEvents"
   | "findById"
   | "updateEvent"
+  | "deleteEvent"
 >;
 
 // Public API response format
@@ -234,5 +235,17 @@ export class EventService {
   }
 
   return toEventResponse(updatedEvent);
+}
+async deleteEvent(id: string): Promise<void> {
+  const deleted =
+    await this.eventRepository.deleteEvent(id);
+
+  if (!deleted) {
+    throw new AppError(
+      404,
+      "NOT_FOUND",
+      "Event not found"
+    );
+  }
 }
 }

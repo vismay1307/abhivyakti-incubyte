@@ -83,4 +83,23 @@ updateEvent = async (
     next(error);
   }
 };
+// DELETE /api/events/:id
+deleteEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const id = eventIdSchema.parse(req.params.id);
+
+    await this.eventService.deleteEvent(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Event deleted successfully",
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
 }
