@@ -10,7 +10,7 @@ import {
   BookingService,
   type BookingTransaction,
   type BookingTransactionManager,
-} from "../../../src/services/booking.service.js";
+} from "../../../src/services/booking.service.js"
 
 import type {
   Event,
