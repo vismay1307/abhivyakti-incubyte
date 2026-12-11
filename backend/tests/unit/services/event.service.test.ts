@@ -193,5 +193,71 @@ describe("Event Service", () => {
 
       expect(result.availableSeats).toBe(0);
     });
+  }
+
+);describe("getUpcomingEvents", () => {
+  it("should retrieve upcoming events from the repository", async () => {
+    repository.findUpcomingEvents.mockResolvedValue([]);
+
+    await service.getUpcomingEvents();
+
+    expect(
+      repository.findUpcomingEvents
+    ).toHaveBeenCalledTimes(1);
   });
+
+  it("should map upcoming events into API response format", async () => {
+    repository.findUpcomingEvents.mockResolvedValue([
+      databaseEvent,
+    ]);
+
+    const result = await service.getUpcomingEvents();
+
+    expect(result).toEqual([
+      {
+        id: databaseEvent.id,
+        eventCode: "MUSIC2027",
+        name: "Music Festival",
+        venue: "Ahmedabad",
+        category: "Music",
+        eventDate: "2099-02-15T12:30:00.000Z",
+        ticketPrice: 499.99,
+        availableSeats: 100,
+        createdAt: "2026-12-01T10:00:00.000Z",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("should return an empty array when no events exist", async () => {
+    repository.findUpcomingEvents.mockResolvedValue([]);
+
+    const result = await service.getUpcomingEvents();
+
+    expect(result).toEqual([]);
+  });
+
+  it("should include sold-out upcoming events", async () => {
+    repository.findUpcomingEvents.mockResolvedValue([
+      {
+        ...databaseEvent,
+        available_seats: 0,
+      },
+    ]);
+
+    const result = await service.getUpcomingEvents();
+
+    expect(result[0]?.availableSeats).toBe(0);
+  });
+
+  it("should propagate unexpected repository errors", async () => {
+    repository.findUpcomingEvents.mockRejectedValue(
+      new Error("Database unavailable")
+    );
+
+    await expect(
+      service.getUpcomingEvents()
+    ).rejects.toThrow("Database unavailable");
+  });
+});
 });
