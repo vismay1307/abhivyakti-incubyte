@@ -17,7 +17,7 @@ export const createEventRouter = (
 ): Router => {
   const router = Router();
 
-  // Admin only
+  // CREATE EVENT — Admin only
   router.post(
     "/",
     authenticate,
@@ -25,23 +25,35 @@ export const createEventRouter = (
     eventController.createEvent
   );
 
-  // Any authenticated user
+  // UPCOMING EVENTS — Authenticated users
   router.get(
     "/",
     authenticate,
     eventController.getUpcomingEvents
   );
-router.put(
-  "/:id",
-  authenticate,
-  requireRole("admin"),
-  eventController.updateEvent
-);
-router.delete(
-  "/:id",
-  authenticate,
-  requireRole("admin"),
-  eventController.deleteEvent
-);
+
+  // SEARCH EVENTS — Authenticated users
+  router.get(
+    "/search",
+    authenticate,
+    eventController.searchEvents
+  );
+
+  // UPDATE EVENT — Admin only
+  router.put(
+    "/:id",
+    authenticate,
+    requireRole("admin"),
+    eventController.updateEvent
+  );
+
+  // DELETE EVENT — Admin only
+  router.delete(
+    "/:id",
+    authenticate,
+    requireRole("admin"),
+    eventController.deleteEvent
+  );
+
   return router;
 };

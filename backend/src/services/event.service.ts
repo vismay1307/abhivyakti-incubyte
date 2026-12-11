@@ -3,10 +3,10 @@ import type {
   EventRepository,
   UpdateEventData,
 } from "../repositories/event.repository.js";
-
 import type {
   CreateEventInput,
   UpdateEventInput,
+  SearchEventInput,
 } from "../validators/event.validators.js";
 import { AppError } from "../errors/app-error.js";
 
@@ -19,6 +19,7 @@ export type EventServiceRepository = Pick<
   | "findById"
   | "updateEvent"
   | "deleteEvent"
+  | "searchEvents"
 >;
 
 // Public API response format
@@ -247,5 +248,13 @@ async deleteEvent(id: string): Promise<void> {
       "Event not found"
     );
   }
+}
+async searchEvents(
+  filters: SearchEventInput
+): Promise<EventResponse[]> {
+  const events =
+    await this.eventRepository.searchEvents(filters);
+
+  return events.map(toEventResponse);
 }
 }

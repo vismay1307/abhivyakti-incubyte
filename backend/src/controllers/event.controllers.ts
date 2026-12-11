@@ -12,6 +12,7 @@ import {
   createEventSchema,
   updateEventSchema,
   eventIdSchema,
+  searchEventSchema,
 } from "../validators/event.validators.js";
 
 export class EventController {
@@ -97,6 +98,27 @@ deleteEvent = async (
     res.status(200).json({
       success: true,
       message: "Event deleted successfully",
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+// GET /api/events/search
+searchEvents = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    // Validate query parameters instead of request body
+    const filters = searchEventSchema.parse(req.query);
+
+    const events =
+      await this.eventService.searchEvents(filters);
+
+    res.status(200).json({
+      success: true,
+      data: events,
     });
   } catch (error: unknown) {
     next(error);
