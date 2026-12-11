@@ -12,7 +12,7 @@ import type {
   NextFunction,
 } from "express";
 
-import { authenticate } from "../../../src/middleware/auth.middlewares.js";
+import { authenticate } from "../../../src/middleware/auth.middleware.js";
 
 import { verifyToken } from "../../../src/utils/jwt.js";
 
