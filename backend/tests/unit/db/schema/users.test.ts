@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 
-const usersSchemaPath = "../../../src/db/schema/users.js";
+const usersSchemaPath = "../../../../src/db/schema/users.js";
 
 type UserRoleEnum = {
   enumValues: readonly string[];
@@ -59,11 +59,11 @@ describe("Users database schema", () => {
   });
 
   it("enforces unique email addresses", () => {
-    const uniqueColumns = getUsersConfig()?.uniqueConstraints.flatMap(
-      (constraint) => constraint.columns.map((column) => column.name)
+    const emailColumn = getUsersConfig()?.columns.find(
+      (column) => column.name === "email"
     );
 
-    expect(uniqueColumns).toContain("email");
+    expect(emailColumn?.isUnique).toBe(true);
   });
 
   it("limits roles to customer and admin and defaults new users to customer", () => {
