@@ -207,8 +207,22 @@ export class EventService {
   return toEventResponse(updatedEvent);
 }
 async deleteEvent(id: string): Promise<void> {
-  const deleted =
-    await this.eventRepository.deleteEvent(id);
+  let deleted: boolean;
+
+  try {
+    deleted = await this.eventRepository.deleteEvent(id);
+  } catch (error: unknown) {
+    // PostgreSQL foreign key violation.
+    if (hasPostgresErrorCode(error, "23503")) {
+      throw new AppError(
+        409,
+        "EVENT_HAS_BOOKINGS",
+        "Cannot delete an event with existing bookings"
+      );
+    }
+
+    throw error;
+  }
 
   if (!deleted) {
     throw new AppError(

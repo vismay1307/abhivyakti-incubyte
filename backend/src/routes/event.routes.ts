@@ -1,8 +1,12 @@
 import { Router } from "express";
 
-import type {
+import {
   EventController,
 } from "../controllers/event.controllers.js";
+
+import {
+  BookingController,
+} from "../controllers/booking.controllers.js";
 
 import {
   authenticate,
@@ -12,56 +16,68 @@ import {
   requireRole,
 } from "../middleware/role.middleware.js";
 
+
 export const createEventRouter = (
-  eventController: EventController
+  controller: EventController,
+  bookingController: BookingController
 ): Router => {
+
   const router = Router();
 
-  // CREATE EVENT — Admin only
+
   router.post(
     "/",
     authenticate,
     requireRole("admin"),
-    eventController.createEvent
+    controller.createEvent
   );
 
-  // UPCOMING EVENTS — Authenticated users
+
   router.get(
     "/",
     authenticate,
-    eventController.getUpcomingEvents
+    controller.getUpcomingEvents
   );
 
-  // SEARCH EVENTS — Authenticated users
+
   router.get(
     "/search",
     authenticate,
-    eventController.searchEvents
+    controller.searchEvents
   );
 
-  // UPDATE EVENT — Admin only
+
   router.put(
     "/:id",
     authenticate,
     requireRole("admin"),
-    eventController.updateEvent
+    controller.updateEvent
   );
 
-  // DELETE EVENT — Admin only
+
   router.delete(
     "/:id",
     authenticate,
     requireRole("admin"),
-    eventController.deleteEvent
+    controller.deleteEvent
   );
 
-  // ADD SEATS — Admin only
+
   router.post(
     "/:id/add-seats",
     authenticate,
     requireRole("admin"),
-    eventController.addSeats
+    controller.addSeats
   );
+
+
+  // NEW: Book event tickets.
+  router.post(
+    "/:id/book",
+    authenticate,
+    bookingController.bookEvent
+  );
+
 
   return router;
 };
