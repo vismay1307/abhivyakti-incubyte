@@ -1,0 +1,197 @@
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+} from "vitest";
+
+import { EventService } from "../../../src/services/event.service.js";
+
+import type { Event } from "../../../src/repositories/event.repository.js";
+
+import type { CreateEventInput } from "../../../src/validators/event.validators.js";
+
+describe("Event Service", () => {
+  const repository = {
+    findByEventCode: vi.fn(),
+    createEvent: vi.fn(),
+    findUpcomingEvents: vi.fn(),
+  };
+
+  const service = new EventService(repository);
+
+  const validInput: CreateEventInput = {
+    eventCode: "MUSIC2027",
+    name: "Music Festival",
+    venue: "Ahmedabad",
+    category: "Music",
+    eventDate: "2099-02-15T18:00:00+05:30",
+    ticketPrice: 499.99,
+    availableSeats: 100,
+  };
+
+  const databaseEvent: Event = {
+    id: "550e8400-e29b-41d4-a716-446655440000",
+    event_code: "MUSIC2027",
+    name: "Music Festival",
+    venue: "Ahmedabad",
+    category: "Music",
+    event_date: new Date("2099-02-15T12:30:00Z"),
+    ticket_price: "499.99",
+    available_seats: 100,
+    created_at: new Date("2026-12-01T10:00:00Z"),
+    updated_at: new Date("2026-12-01T10:00:00Z"),
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+
+    repository.findByEventCode.mockResolvedValue(null);
+    repository.createEvent.mockResolvedValue(databaseEvent);
+  });
+
+  describe("createEvent", () => {
+    it("should check whether the event code already exists", async () => {
+      await service.createEvent(validInput);
+
+      expect(
+        repository.findByEventCode
+      ).toHaveBeenCalledWith("MUSIC2027");
+    });
+
+    it("should create an event using database field names", async () => {
+      await service.createEvent(validInput);
+
+      expect(repository.createEvent).toHaveBeenCalledWith({
+        event_code: "MUSIC2027",
+        name: "Music Festival",
+        venue: "Ahmedabad",
+        category: "Music",
+        event_date: new Date("2099-02-15T12:30:00Z"),
+        ticket_price: "499.99",
+        available_seats: 100,
+      });
+    });
+
+    it("should return event details in camelCase format", async () => {
+      const result = await service.createEvent(validInput);
+
+      expect(result).toEqual({
+        id: databaseEvent.id,
+        eventCode: "MUSIC2027",
+        name: "Music Festival",
+        venue: "Ahmedabad",
+        category: "Music",
+        eventDate: "2099-02-15T12:30:00.000Z",
+        ticketPrice: 499.99,
+        availableSeats: 100,
+        createdAt: "2026-12-01T10:00:00.000Z",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      });
+    });
+
+    it("should reject duplicate event codes", async () => {
+      repository.findByEventCode.mockResolvedValue(
+        databaseEvent
+      );
+
+      await expect(
+        service.createEvent(validInput)
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        code: "CONFLICT",
+        message: "Event code already exists",
+      });
+
+      expect(
+        repository.createEvent
+      ).not.toHaveBeenCalled();
+    });
+
+    it("should handle concurrent duplicate creation", async () => {
+      repository.createEvent.mockRejectedValue({
+        code: "23505",
+      });
+
+      await expect(
+        service.createEvent(validInput)
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        code: "CONFLICT",
+      });
+    });
+
+    it("should handle wrapped PostgreSQL unique violations", async () => {
+      repository.createEvent.mockRejectedValue({
+        cause: {
+          code: "23505",
+        },
+      });
+
+      await expect(
+        service.createEvent(validInput)
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        code: "CONFLICT",
+      });
+    });
+
+    it("should propagate unexpected database errors", async () => {
+      const error = new Error("Database unavailable");
+
+      repository.createEvent.mockRejectedValue(error);
+
+      await expect(
+        service.createEvent(validInput)
+      ).rejects.toThrow("Database unavailable");
+    });
+
+    it("should convert whole-number prices to decimal strings", async () => {
+      await service.createEvent({
+        ...validInput,
+        ticketPrice: 499,
+      });
+
+      expect(repository.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ticket_price: "499.00",
+        })
+      );
+    });
+
+    it("should allow free events", async () => {
+      repository.createEvent.mockResolvedValue({
+        ...databaseEvent,
+        ticket_price: "0.00",
+      });
+
+      const result = await service.createEvent({
+        ...validInput,
+        ticketPrice: 0,
+      });
+
+      expect(repository.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ticket_price: "0.00",
+        })
+      );
+
+      expect(result.ticketPrice).toBe(0);
+    });
+
+    it("should allow events with zero available seats", async () => {
+      repository.createEvent.mockResolvedValue({
+        ...databaseEvent,
+        available_seats: 0,
+      });
+
+      const result = await service.createEvent({
+        ...validInput,
+        availableSeats: 0,
+      });
+
+      expect(result.availableSeats).toBe(0);
+    });
+  });
+});
