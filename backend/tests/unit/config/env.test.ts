@@ -4,14 +4,14 @@ import { validateEnv } from "../../../src/config/env.js"
 describe("Environment Variable Validation", () => {
   // Valid environment variables used as a baseline
   const validEnv = {
-    NODE_ENV: "test",
-    PORT: "5000",
-    DATABASE_URL: "postgresql://user:password@localhost:PORT/DBNAME",
-    TEST_DATABASE_URL: "postgresql://user:password@localhost:PORT/DBNAME",
-    JWT_SECRET: "test-secret-key-env-var",
-    JWT_EXPIRES_IN: "7d",
-    CLIENT_URL: "http://localhost:PORT",
-  };
+  NODE_ENV: "test",
+  PORT: "5000",
+  DATABASE_URL: "postgresql://user:password@localhost:5432/event_db",
+  TEST_DATABASE_URL: "postgresql://user:password@localhost:5432/event_test_db",
+  JWT_SECRET: "test-secret-key-env-var",
+  JWT_EXPIRES_IN: "7d",
+  CLIENT_URL: "http://localhost:5173",
+};
 
   // 1. Valid Environment Configuration
   describe("Valid Configuration", () => {
