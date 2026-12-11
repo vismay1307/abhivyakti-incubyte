@@ -8,7 +8,13 @@ import { UserRepository } from "./repositories/user.repository.js";
 import { AuthService } from "./services/auth.service.js";
 import { AuthController } from "./controllers/auth.controllers.js";
 import { createAuthRouter } from "./routes/auth.routes.js";
+import { BookingRepository } from "./repositories/booking.repository.js";
 
+import { BookingHistoryService } from "./services/booking-history.service.js";
+
+import { BookingsController } from "./controllers/bookings.controllers.js";
+
+import { createBookingRouter } from "./routes/booking.routes.js";
 // Event Management
 import { EventRepository } from "./repositories/event.repository.js";
 import { EventService } from "./services/event.service.js";
@@ -102,9 +108,24 @@ export const createApp = (
       bookingService
     );
 
+    // Booking History Dependencies
+    const bookingRepository = new BookingRepository(db);
+
+    const bookingHistoryService =
+      new BookingHistoryService(bookingRepository);
+
+    const bookingsController =
+      new BookingsController(bookingHistoryService);
+
     // ==========================================
     // Event and Booking Routes
     // ==========================================
+
+    // Booking Management Routes
+    app.use(
+      "/api/bookings",
+      createBookingRouter(bookingsController)
+    );
 
     app.use(
       "/api/events",

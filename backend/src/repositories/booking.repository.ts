@@ -3,7 +3,7 @@ import {
   and,
   desc,
 } from "drizzle-orm";
-
+import { events } from "../db/schema/events.js";
 import type {
   NodePgDatabase,
 } from "drizzle-orm/node-postgres";
@@ -21,7 +21,16 @@ export type CreateBookingData = Pick<
   "tickets" |
   "total_price"
 >;
-
+export type BookingWithEvent = {
+  booking: Booking;
+  event: {
+    id: string;
+    name: string;
+    venue: string;
+    category: string;
+    event_date: Date;
+  };
+};
 // Accept either the database or a transaction executor.
 export type BookingDatabase = Pick<
   NodePgDatabase,
@@ -133,4 +142,29 @@ export class BookingRepository {
 
     return booking ?? null;
   }
+  async findByUserIdWithEvents(
+  userId: string
+): Promise<BookingWithEvent[]> {
+  return this.db
+    .select({
+      booking: bookings,
+      event: {
+        id: events.id,
+        name: events.name,
+        venue: events.venue,
+        category: events.category,
+        event_date: events.event_date,
+      },
+    })
+    .from(bookings)
+    .innerJoin(
+      events,
+      eq(bookings.event_id, events.id)
+    )
+    .where(eq(bookings.user_id, userId))
+    .orderBy(
+      desc(bookings.booking_date),
+      desc(bookings.id)
+    );
+}
 }
