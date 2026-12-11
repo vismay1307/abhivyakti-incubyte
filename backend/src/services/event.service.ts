@@ -9,6 +9,7 @@ import type {
   SearchEventInput,AddSeatsInput
 } from "../validators/event.validators.js";
 import { AppError } from "../errors/app-error.js";
+import { hasPostgresErrorCode } from "../utils/postgres-error.js";
 
 // Repository dependency required by the service
 export type EventServiceRepository = Pick<
@@ -55,68 +56,6 @@ const toEventResponse = (
   };
 };
 
-// PostgreSQL unique constraint violation
-const isUniqueViolation = (
-  error: unknown
-): boolean => {
-  if (
-    typeof error !== "object" ||
-    error === null
-  ) {
-    return false;
-  }
-
-  if (
-    "code" in error &&
-    error.code === "23505"
-  ) {
-    return true;
-  }
-
-  // Drizzle may wrap the original PostgreSQL error
-  if ("cause" in error) {
-    const cause = error.cause;
-
-    return (
-      typeof cause === "object" &&
-      cause !== null &&
-      "code" in cause &&
-      cause.code === "23505"
-    );
-  }
-
-  return false;
-};
-const isNumericOverflow = (
-  error: unknown
-): boolean => {
-  if (
-    typeof error !== "object" ||
-    error === null
-  ) {
-    return false;
-  }
-
-  if (
-    "code" in error &&
-    error.code === "22003"
-  ) {
-    return true;
-  }
-
-  if ("cause" in error) {
-    const cause = error.cause;
-
-    return (
-      typeof cause === "object" &&
-      cause !== null &&
-      "code" in cause &&
-      cause.code === "22003"
-    );
-  }
-
-  return false;
-};
 export class EventService {
   constructor(
     private readonly eventRepository: EventServiceRepository
@@ -154,7 +93,7 @@ export class EventService {
       });
     } catch (error: unknown) {
       // Handle concurrent duplicate requests
-      if (isUniqueViolation(error)) {
+      if (hasPostgresErrorCode(error, "23505")) {
         throw new AppError(
           409,
           "CONFLICT",
@@ -246,7 +185,7 @@ export class EventService {
         updateData
       );
   } catch (error: unknown) {
-    if (isUniqueViolation(error)) {
+    if (hasPostgresErrorCode(error, "23505")) {
       throw new AppError(
         409,
         "CONFLICT",
@@ -301,7 +240,7 @@ async addSeats(
     );
   } catch (error: unknown) {
     // Handle PostgreSQL integer overflow
-    if (isNumericOverflow(error)) {
+    if (hasPostgresErrorCode(error, "22003")) {
       throw new AppError(
         400,
         "SEAT_LIMIT_EXCEEDED",
