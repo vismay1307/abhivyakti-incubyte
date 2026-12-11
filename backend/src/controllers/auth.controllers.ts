@@ -3,7 +3,7 @@ import type {
   Response,
   NextFunction,
 } from "express";
-
+import { AppError } from "../errors/app-error.js";
 import type {
   AuthService,
 } from "../services/auth.service.js";
@@ -62,5 +62,27 @@ export class AuthController {
   } catch (error: unknown) {
     next(error);
   }
+};
+me = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void => {
+  if (!req.user) {
+    next(
+      new AppError(
+        401,
+        "UNAUTHORIZED",
+        "Authentication required"
+      )
+    );
+
+    return;
+  }
+
+  res.status(200).json({
+    success: true,
+    data: req.user,
+  });
 };
 }
