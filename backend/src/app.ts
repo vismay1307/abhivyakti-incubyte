@@ -1,52 +1,28 @@
 import express, { type Express } from "express";
 import cors from "cors";
 
-import type {
-  NodePgDatabase,
-} from "drizzle-orm/node-postgres";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 // Authentication
-import {
-  UserRepository,
-} from "./repositories/user.repository.js";
+import { UserRepository } from "./repositories/user.repository.js";
+import { AuthService } from "./services/auth.service.js";
+import { AuthController } from "./controllers/auth.controllers.js";
+import { createAuthRouter } from "./routes/auth.routes.js";
 
-import {
-  AuthService,
-} from "./services/auth.service.js";
+// Event Management
+import { EventRepository } from "./repositories/event.repository.js";
+import { EventService } from "./services/event.service.js";
+import { EventController } from "./controllers/event.controllers.js";
+import { createEventRouter } from "./routes/event.routes.js";
 
-import {
-  AuthController,
-} from "./controllers/auth.controllers.js";
+// Booking Management
+import { PostgresBookingTransactionManager } from "./repositories/booking.transaction.js";
+import { BookingService } from "./services/booking.service.js";
+import { BookingController } from "./controllers/booking.controllers.js";
 
-import {
-  createAuthRouter,
-} from "./routes/auth.routes.js";
-
-// Event management
-import {
-  EventRepository,
-} from "./repositories/event.repository.js";
-
-import {
-  EventService,
-} from "./services/event.service.js";
-
-import {
-  EventController,
-} from "./controllers/event.controllers.js";
-
-import {
-  createEventRouter,
-} from "./routes/event.routes.js";
-
-// Error handling
-import {
-  AppError,
-} from "./errors/app-error.js";
-
-import {
-  errorHandler,
-} from "./middleware/error-handler.js";
+// Error Handling
+import { AppError } from "./errors/app-error.js";
+import { errorHandler } from "./middleware/error-handler.js";
 
 export const createApp = (
   clientUrl: string,
@@ -55,6 +31,7 @@ export const createApp = (
 ): Express => {
   const app = express();
 
+  // CORS configuration
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -66,6 +43,7 @@ export const createApp = (
     })
   );
 
+  // Parse JSON request bodies
   app.use(express.json());
 
   // Health endpoint
@@ -76,7 +54,10 @@ export const createApp = (
   });
 
   if (db) {
-    // Authentication dependencies
+    // ==========================================
+    // Authentication Dependencies
+    // ==========================================
+
     const userRepository = new UserRepository(db);
 
     const authService = new AuthService(
@@ -92,7 +73,10 @@ export const createApp = (
       createAuthRouter(authController)
     );
 
-    // Event management dependencies
+    // ==========================================
+    // Event Management Dependencies
+    // ==========================================
+
     const eventRepository = new EventRepository(db);
 
     const eventService = new EventService(
@@ -103,9 +87,31 @@ export const createApp = (
       eventService
     );
 
+    // ==========================================
+    // Booking Management Dependencies
+    // ==========================================
+
+    const bookingTransactionManager =
+      new PostgresBookingTransactionManager(db);
+
+    const bookingService = new BookingService(
+      bookingTransactionManager
+    );
+
+    const bookingController = new BookingController(
+      bookingService
+    );
+
+    // ==========================================
+    // Event and Booking Routes
+    // ==========================================
+
     app.use(
       "/api/events",
-      createEventRouter(eventController)
+      createEventRouter(
+        eventController,
+        bookingController
+      )
     );
   }
 
