@@ -383,4 +383,39 @@ describe("updateEvent", () => {
     ).rejects.toThrow("Database unavailable");
   });
 });
+describe("deleteEvent", () => {
+  const id = databaseEvent.id;
+
+  it("should delete an existing event", async () => {
+    repository.deleteEvent.mockResolvedValue(true);
+
+    await expect(
+      service.deleteEvent(id)
+    ).resolves.toBeUndefined();
+
+    expect(repository.deleteEvent).toHaveBeenCalledWith(id);
+  });
+
+  it("should reject deletion of a missing event", async () => {
+    repository.deleteEvent.mockResolvedValue(false);
+
+    await expect(
+      service.deleteEvent(id)
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      code: "NOT_FOUND",
+      message: "Event not found",
+    });
+  });
+
+  it("should propagate unexpected database errors", async () => {
+    repository.deleteEvent.mockRejectedValue(
+      new Error("Database unavailable")
+    );
+
+    await expect(
+      service.deleteEvent(id)
+    ).rejects.toThrow("Database unavailable");
+  });
+});
 });
