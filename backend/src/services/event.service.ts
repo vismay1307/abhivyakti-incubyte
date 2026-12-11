@@ -1,18 +1,23 @@
 import type {
   Event,
   EventRepository,
+  UpdateEventData,
 } from "../repositories/event.repository.js";
 
 import type {
   CreateEventInput,
+  UpdateEventInput,
 } from "../validators/event.validators.js";
-
 import { AppError } from "../errors/app-error.js";
 
 // Repository dependency required by the service
 export type EventServiceRepository = Pick<
   EventRepository,
-  "findByEventCode" | "createEvent"
+  | "findByEventCode"
+  | "createEvent"
+  | "findUpcomingEvents"
+  | "findById"
+  | "updateEvent"
 >;
 
 // Public API response format
@@ -130,4 +135,104 @@ export class EventService {
 
     return toEventResponse(event);
   }
+   async getUpcomingEvents(): Promise<EventResponse[]> {
+    const events =
+      await this.eventRepository.findUpcomingEvents();
+
+    return events.map(toEventResponse);
+  }
+  async updateEvent(
+  id: string,
+  input: UpdateEventInput
+): Promise<EventResponse> {
+  // Check whether event exists
+  const existingEvent =
+    await this.eventRepository.findById(id);
+
+  if (!existingEvent) {
+    throw new AppError(
+      404,
+      "NOT_FOUND",
+      "Event not found"
+    );
+  }
+
+  // Check duplicate event code
+  if (input.eventCode !== undefined) {
+    const duplicate =
+      await this.eventRepository.findByEventCode(
+        input.eventCode
+      );
+
+    if (duplicate && duplicate.id !== id) {
+      throw new AppError(
+        409,
+        "CONFLICT",
+        "Event code already exists"
+      );
+    }
+  }
+
+  // Only update fields provided by the user
+  const updateData: UpdateEventData = {};
+
+  if (input.eventCode !== undefined) {
+    updateData.event_code = input.eventCode;
+  }
+
+  if (input.name !== undefined) {
+    updateData.name = input.name;
+  }
+
+  if (input.venue !== undefined) {
+    updateData.venue = input.venue;
+  }
+
+  if (input.category !== undefined) {
+    updateData.category = input.category;
+  }
+
+  if (input.eventDate !== undefined) {
+    updateData.event_date = new Date(input.eventDate);
+  }
+
+  if (input.ticketPrice !== undefined) {
+    updateData.ticket_price =
+      input.ticketPrice.toFixed(2);
+  }
+
+  if (input.availableSeats !== undefined) {
+    updateData.available_seats = input.availableSeats;
+  }
+
+  let updatedEvent: Event | null;
+
+  try {
+    updatedEvent =
+      await this.eventRepository.updateEvent(
+        id,
+        updateData
+      );
+  } catch (error: unknown) {
+    if (isUniqueViolation(error)) {
+      throw new AppError(
+        409,
+        "CONFLICT",
+        "Event code already exists"
+      );
+    }
+
+    throw error;
+  }
+
+  if (!updatedEvent) {
+    throw new AppError(
+      404,
+      "NOT_FOUND",
+      "Event not found"
+    );
+  }
+
+  return toEventResponse(updatedEvent);
+}
 }

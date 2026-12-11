@@ -17,6 +17,7 @@ export const createEventRouter = (
 ): Router => {
   const router = Router();
 
+  // Admin only
   router.post(
     "/",
     authenticate,
@@ -24,5 +25,17 @@ export const createEventRouter = (
     eventController.createEvent
   );
 
+  // Any authenticated user
+  router.get(
+    "/",
+    authenticate,
+    eventController.getUpcomingEvents
+  );
+router.put(
+  "/:id",
+  authenticate,
+  requireRole("admin"),
+  eventController.updateEvent
+);
   return router;
 };

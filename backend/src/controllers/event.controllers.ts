@@ -10,6 +10,8 @@ import type {
 
 import {
   createEventSchema,
+  updateEventSchema,
+  eventIdSchema,
 } from "../validators/event.validators.js";
 
 export class EventController {
@@ -17,20 +19,18 @@ export class EventController {
     private readonly eventService: EventService
   ) {}
 
+  // POST /api/events
   createEvent = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      // Validate and normalize request body
       const input = createEventSchema.parse(req.body);
 
-      // Execute business logic
       const event =
         await this.eventService.createEvent(input);
 
-      // Return successful response
       res.status(201).json({
         success: true,
         message: "Event created successfully",
@@ -40,4 +40,47 @@ export class EventController {
       next(error);
     }
   };
+
+  // GET /api/events
+  getUpcomingEvents = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const events =
+        await this.eventService.getUpcomingEvents();
+
+      res.status(200).json({
+        success: true,
+        data: events,
+      });
+    } catch (error: unknown) {
+      next(error);
+    }
+  };
+
+  // PUT /api/events/:id
+updateEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const id = eventIdSchema.parse(req.params.id);
+
+    const input = updateEventSchema.parse(req.body);
+
+    const event =
+      await this.eventService.updateEvent(id, input);
+
+    res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: event,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
 }
