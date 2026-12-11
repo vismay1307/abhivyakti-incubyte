@@ -9,7 +9,7 @@ export const createAuthRouter = (
 ): Router => {
   const router = Router();
 
-  // Public registration endpoint
+  // Public user registration endpoint
   router.post("/register", authController.register);
 
   return router;

@@ -1,7 +1,10 @@
 import "dotenv/config";
 
 import { createApp } from "./app.js";
-import { validateEnv } from "./config/env.js";
+
+import {
+  validateEnv,
+} from "./config/env.js";
 
 import {
   getDatabaseUrl,
@@ -14,24 +17,31 @@ const startServer = async (): Promise<void> => {
   // 1. Validate environment variables
   const env = validateEnv(process.env);
 
-  // 2. Select the appropriate database URL
+  // 2. Select database URL based on environment
   const databaseUrl = getDatabaseUrl(env);
 
-  // 3. Initialize PostgreSQL pool and Drizzle
-  const { pool } = createDatabase(databaseUrl);
+  // 3. Initialize PostgreSQL and Drizzle
+  const { pool, db } = createDatabase(databaseUrl);
 
   try {
-    // 4. Verify database connectivity
+    // 4. Verify database connection
     await checkDatabaseConnection(pool);
 
     console.log("PostgreSQL connected successfully");
 
-    // 5. Create Express application
-    const app = createApp(env.CLIENT_URL);
+    // 5. Create Express app with database dependency
+    const app = createApp(
+      env.CLIENT_URL,
+      undefined,
+      db
+    );
 
     // 6. Start HTTP server
     const server = app.listen(env.PORT, () => {
-      console.log(`Server running on http://localhost:${env.PORT}`);
+      console.log(
+        `Server running on http://localhost:${env.PORT}`
+      );
+
       console.log(`Environment: ${env.NODE_ENV}`);
     });
 
@@ -45,16 +55,14 @@ const startServer = async (): Promise<void> => {
         process.exit(1);
       }
     });
-
   } catch (error) {
-    // Release database resources if startup fails
     await closeDatabase(pool);
 
     throw error;
   }
 };
 
-// 8. Start the application and handle startup failures
+// Start application
 startServer().catch((error: unknown) => {
   console.error("Failed to start server:", error);
 

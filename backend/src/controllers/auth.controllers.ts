@@ -4,9 +4,13 @@ import type {
   NextFunction,
 } from "express";
 
-import type { AuthService } from "../services/auth.service.js";
+import type {
+  AuthService,
+} from "../services/auth.service.js";
 
-import { registerSchema } from "../validators/auth.validators.js";
+import {
+  registerSchema,
+} from "../validators/auth.validators.js";
 
 export class AuthController {
   constructor(
@@ -19,20 +23,20 @@ export class AuthController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      // 1. Validate and normalize the request body
+      // Validate and normalize request body
       const input = registerSchema.parse(req.body);
 
-      // 2. Execute registration business logic
+      // Execute registration business logic
       const user = await this.authService.register(input);
 
-      // 3. Return successful HTTP response
+      // Return successful response
       res.status(201).json({
         success: true,
         message: "User registered successfully",
         data: user,
       });
     } catch (error: unknown) {
-      // 4. Forward errors to centralized error middleware
+      // Forward errors to centralized error handler
       next(error);
     }
   };
