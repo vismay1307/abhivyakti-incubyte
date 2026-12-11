@@ -5,9 +5,15 @@ import type {
 
 import type {
   RegisterInput,
+  LoginInput,
 } from "../validators/auth.validators.js";
 
-import { hashPassword } from "../utils/password.js";
+import {
+  hashPassword,
+  comparePassword,
+} from "../utils/password.js";
+
+import { generateToken } from "../utils/jwt.js";
 
 import { AppError } from "../errors/app-error.js";
 
@@ -24,7 +30,10 @@ export type RegisteredUser = {
   email: User["email"];
   role: User["role"];
 };
-
+export type LoginResult = {
+  token: string;
+  user: RegisteredUser;
+};
 // Check PostgreSQL unique constraint violation
 const isUniqueViolation = (error: unknown): boolean => {
   if (typeof error !== "object" || error === null) {
@@ -106,4 +115,49 @@ export class AuthService {
       role: user.role,
     };
   }
+  async login(input: LoginInput): Promise<LoginResult> {
+  // Find the registered user
+  const user = await this.userRepository.findByEmail(
+    input.email
+  );
+
+  if (!user) {
+    throw new AppError(
+      401,
+      "UNAUTHORIZED",
+      "Invalid email or password"
+    );
+  }
+
+  // Compare password with the stored bcrypt hash
+  const isPasswordValid = await comparePassword(
+    input.password,
+    user.password_hash
+  );
+
+  if (!isPasswordValid) {
+    throw new AppError(
+      401,
+      "UNAUTHORIZED",
+      "Invalid email or password"
+    );
+  }
+
+  // Generate JWT using trusted database values
+  const token = generateToken({
+    userId: user.id,
+    role: user.role,
+  });
+
+  // Return token and safe user information
+  return {
+    token,
+    user: {
+      id: user.id,
+      name: user.full_name,
+      email: user.email,
+      role: user.role,
+    },
+  };
+}
 }
