@@ -14,6 +14,7 @@ import { eq, like } from "drizzle-orm";
 import type { Express } from "express";
 
 import { createApp } from "../../../src/app.js";
+
 import { env } from "../../../src/config/index.js";
 
 import {
@@ -35,8 +36,8 @@ describe("POST /api/auth/register", () => {
     password: "Password123",
   };
 
+  // Initialize test database and application
   beforeAll(() => {
-    // Ensure tests use a separate database
     if (env.NODE_ENV !== "test") {
       throw new Error("Tests must run in test environment");
     }
@@ -53,9 +54,15 @@ describe("POST /api/auth/register", () => {
 
     database = createDatabase(env.TEST_DATABASE_URL);
 
-    app = createApp(env.CLIENT_URL, database.db);
+    // Database is the THIRD argument
+    app = createApp(
+      env.CLIENT_URL,
+      undefined,
+      database.db
+    );
   });
 
+  // Clean up only registration test users
   beforeEach(async () => {
     await database.db
       .delete(users)
@@ -64,6 +71,7 @@ describe("POST /api/auth/register", () => {
       );
   });
 
+  // Clean test data and close database connection
   afterAll(async () => {
     if (database) {
       try {
@@ -117,7 +125,7 @@ describe("POST /api/auth/register", () => {
     expect(storedUser?.role).toBe("customer");
   });
 
-  // 3. Password security
+  // 3. Password hashing
   it("should store a hashed password instead of plain text", async () => {
     const response = await request(app)
       .post(endpoint)
@@ -136,8 +144,9 @@ describe("POST /api/auth/register", () => {
       throw new Error("Registered user not found");
     }
 
-    expect(storedUser.password_hash)
-      .not.toBe(validInput.password);
+    expect(storedUser.password_hash).not.toBe(
+      validInput.password
+    );
 
     expect(
       await bcrypt.compare(
@@ -148,16 +157,24 @@ describe("POST /api/auth/register", () => {
   });
 
   // 4. Sensitive data protection
-  it("should not expose passwords in the response", async () => {
+  it("should not expose password information", async () => {
     const response = await request(app)
       .post(endpoint)
       .send(validInput);
 
     expect(response.status).toBe(201);
 
-    expect(response.body.data).not.toHaveProperty("password");
-    expect(response.body.data).not.toHaveProperty("password_hash");
-    expect(response.body.data).not.toHaveProperty("passwordHash");
+    expect(response.body.data).not.toHaveProperty(
+      "password"
+    );
+
+    expect(response.body.data).not.toHaveProperty(
+      "password_hash"
+    );
+
+    expect(response.body.data).not.toHaveProperty(
+      "passwordHash"
+    );
   });
 
   // 5. Email normalization
@@ -170,7 +187,10 @@ describe("POST /api/auth/register", () => {
       });
 
     expect(response.status).toBe(201);
-    expect(response.body.data.email).toBe(validInput.email);
+
+    expect(response.body.data.email).toBe(
+      validInput.email
+    );
 
     const [storedUser] = await database.db
       .select()
@@ -258,7 +278,7 @@ describe("POST /api/auth/register", () => {
   });
 
   // 11. Invalid email
-  it("should reject an invalid email address", async () => {
+  it("should reject invalid email addresses", async () => {
     const response = await request(app)
       .post(endpoint)
       .send({
@@ -270,7 +290,7 @@ describe("POST /api/auth/register", () => {
   });
 
   // 12. Invalid name
-  it("should reject a name shorter than two characters", async () => {
+  it("should reject names shorter than two characters", async () => {
     const response = await request(app)
       .post(endpoint)
       .send({
@@ -282,7 +302,7 @@ describe("POST /api/auth/register", () => {
   });
 
   // 13. Short password
-  it("should reject a password shorter than eight characters", async () => {
+  it("should reject passwords shorter than eight characters", async () => {
     const response = await request(app)
       .post(endpoint)
       .send({
@@ -293,7 +313,7 @@ describe("POST /api/auth/register", () => {
     expect(response.status).toBe(400);
   });
 
-  // 14. bcrypt password length limit
+  // 14. Password byte limit
   it("should reject passwords exceeding 72 UTF-8 bytes", async () => {
     const response = await request(app)
       .post(endpoint)
@@ -305,7 +325,7 @@ describe("POST /api/auth/register", () => {
     expect(response.status).toBe(400);
   });
 
-  // 15. Prevent privilege escalation
+  // 15. Privilege escalation prevention
   it("should reject attempts to register as an admin", async () => {
     const response = await request(app)
       .post(endpoint)
@@ -317,7 +337,7 @@ describe("POST /api/auth/register", () => {
     expect(response.status).toBe(400);
   });
 
-  // 16. Invalid requests should not modify the database
+  // 16. Invalid request should not modify database
   it("should not create a user when validation fails", async () => {
     const response = await request(app)
       .post(endpoint)
@@ -345,7 +365,7 @@ describe("POST /api/auth/register", () => {
     expect(response.status).toBe(400);
   });
 
-  // 18. Concurrent registration
+  // 18. Concurrent duplicate registration
   it("should prevent concurrent duplicate registrations", async () => {
     const responses = await Promise.all([
       request(app).post(endpoint).send(validInput),

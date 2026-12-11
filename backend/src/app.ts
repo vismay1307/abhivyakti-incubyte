@@ -11,7 +11,8 @@ import { errorHandler } from "./middleware/error-handler.js";
 
 export const createApp = (
   clientUrl: string,
-  db?: NodePgDatabase
+  configureRoutes?: (app: Express) => void,
+  _db?: NodePgDatabase
 ): Express => {
   const app = express();
 
