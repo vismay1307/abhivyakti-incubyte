@@ -10,12 +10,12 @@ describe("Express Application Integration", () => {
   const clientUrl = "http://localhost:5173";
 
   beforeAll(() => {
-    app = createApp(clientUrl);
-
-    // Test-only route to verify JSON body parsing.
-    // This route is not part of the production application.
-    app.post("/test/json", (req: Request, res) => {
-      res.status(200).json(req.body);
+    app = createApp(clientUrl, (testApp) => {
+      // Test-only route to verify JSON body parsing.
+      // This route is not part of the production application.
+      testApp.post("/test/json", (req: Request, res) => {
+        res.status(200).json(req.body);
+      });
     });
   });
 

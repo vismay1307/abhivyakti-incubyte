@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type ErrorRequestHandler, type Express } from "express";
 import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { createApp } from "../../src/app.js";
 type AppErrorFactory = (status: number, code: string, message: string) => Error;
 
 let appErrorFactory: AppErrorFactory | undefined;
-let centralizedErrorHandler: Parameters<Express["use"]>[0] | undefined;
+let centralizedErrorHandler: ErrorRequestHandler | undefined;
 
 const createAppError = (status: number, code: string, message: string): Error => {
   if (appErrorFactory) {
