@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { registerSchema } from "../../../src/validators/auth.validators.js";
+import { registerSchema,loginSchema } from "../../../src/validators/auth.validators.js";
 
 describe("Registration Validation", () => {
   // Reusable valid registration data
@@ -264,4 +264,108 @@ describe("Registration Validation", () => {
       expect(result.success).toBe(false);
     });
   });
+
+  describe("loginSchema", () => {
+  const validInput = {
+    email: "test@example.com",
+    password: "Password123",
+  };
+
+  it("should accept valid login credentials", () => {
+    expect(loginSchema.safeParse(validInput).success).toBe(true);
+  });
+
+  it("should reject missing email", () => {
+    expect(
+      loginSchema.safeParse({
+        password: validInput.password,
+      }).success
+    ).toBe(false);
+  });
+
+  it("should reject missing password", () => {
+    expect(
+      loginSchema.safeParse({
+        email: validInput.email,
+      }).success
+    ).toBe(false);
+  });
+
+  it.each(["", "invalid-email", "test@", "@example.com"])(
+    "should reject invalid email: %s",
+    (email) => {
+      expect(
+        loginSchema.safeParse({ ...validInput, email }).success
+      ).toBe(false);
+    }
+  );
+
+  it("should normalize email", () => {
+    const result = loginSchema.parse({
+      ...validInput,
+      email: "  TEST@EXAMPLE.COM  ",
+    });
+
+    expect(result.email).toBe("test@example.com");
+  });
+
+  it("should reject an empty password", () => {
+    expect(
+      loginSchema.safeParse({
+        ...validInput,
+        password: "",
+      }).success
+    ).toBe(false);
+  });
+
+  it("should accept a 72-byte password", () => {
+    expect(
+      loginSchema.safeParse({
+        ...validInput,
+        password: "é".repeat(36),
+      }).success
+    ).toBe(true);
+  });
+
+  it("should reject passwords exceeding 72 UTF-8 bytes", () => {
+    expect(
+      loginSchema.safeParse({
+        ...validInput,
+        password: "é".repeat(36) + "a",
+      }).success
+    ).toBe(false);
+  });
+
+  it("should preserve password whitespace", () => {
+    const password = "  Password123  ";
+
+    expect(
+      loginSchema.parse({ ...validInput, password }).password
+    ).toBe(password);
+  });
+
+  it("should reject unexpected role fields", () => {
+    expect(
+      loginSchema.safeParse({
+        ...validInput,
+        role: "admin",
+      }).success
+    ).toBe(false);
+  });
+
+  it("should reject an empty request body", () => {
+    expect(loginSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("should reject emails exceeding 255 characters", () => {
+    const email = "a".repeat(64) + "@" +
+      "b".repeat(63) + "." +
+      "c".repeat(63) + "." +
+      "d".repeat(63) + ".com";
+
+    expect(
+      loginSchema.safeParse({ ...validInput, email }).success
+    ).toBe(false);
+  });
+});
 });
