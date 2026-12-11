@@ -13,8 +13,8 @@ import {
   updateEventSchema,
   eventIdSchema,
   searchEventSchema,
+  addSeatsSchema,
 } from "../validators/event.validators.js";
-
 export class EventController {
   constructor(
     private readonly eventService: EventService
@@ -119,6 +119,34 @@ searchEvents = async (
     res.status(200).json({
       success: true,
       data: events,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+// POST /api/events/:id/add-seats
+addSeats = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    // Validate event UUID
+    const id = eventIdSchema.parse(req.params.id);
+
+    // Validate requested seat count
+    const input = addSeatsSchema.parse(req.body);
+
+    // Execute business logic
+    const event = await this.eventService.addSeats(
+      id,
+      input
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Seats added successfully",
+      data: event,
     });
   } catch (error: unknown) {
     next(error);

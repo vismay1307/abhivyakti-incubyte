@@ -55,5 +55,13 @@ export const createEventRouter = (
     eventController.deleteEvent
   );
 
+  // ADD SEATS — Admin only
+  router.post(
+    "/:id/add-seats",
+    authenticate,
+    requireRole("admin"),
+    eventController.addSeats
+  );
+
   return router;
 };

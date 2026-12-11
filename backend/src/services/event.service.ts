@@ -6,7 +6,7 @@ import type {
 import type {
   CreateEventInput,
   UpdateEventInput,
-  SearchEventInput,
+  SearchEventInput,AddSeatsInput
 } from "../validators/event.validators.js";
 import { AppError } from "../errors/app-error.js";
 
@@ -20,6 +20,7 @@ export type EventServiceRepository = Pick<
   | "updateEvent"
   | "deleteEvent"
   | "searchEvents"
+  | "addSeats"
 >;
 
 // Public API response format
@@ -86,7 +87,36 @@ const isUniqueViolation = (
 
   return false;
 };
+const isNumericOverflow = (
+  error: unknown
+): boolean => {
+  if (
+    typeof error !== "object" ||
+    error === null
+  ) {
+    return false;
+  }
 
+  if (
+    "code" in error &&
+    error.code === "22003"
+  ) {
+    return true;
+  }
+
+  if ("cause" in error) {
+    const cause = error.cause;
+
+    return (
+      typeof cause === "object" &&
+      cause !== null &&
+      "code" in cause &&
+      cause.code === "22003"
+    );
+  }
+
+  return false;
+};
 export class EventService {
   constructor(
     private readonly eventRepository: EventServiceRepository
@@ -256,5 +286,41 @@ async searchEvents(
     await this.eventRepository.searchEvents(filters);
 
   return events.map(toEventResponse);
+}
+async addSeats(
+  id: string,
+  input: AddSeatsInput
+): Promise<EventResponse> {
+  let event: Event | null;
+
+  try {
+    // Repository performs an atomic database update
+    event = await this.eventRepository.addSeats(
+      id,
+      input.seats
+    );
+  } catch (error: unknown) {
+    // Handle PostgreSQL integer overflow
+    if (isNumericOverflow(error)) {
+      throw new AppError(
+        400,
+        "SEAT_LIMIT_EXCEEDED",
+        "Available seats exceed the maximum allowed limit"
+      );
+    }
+
+    throw error;
+  }
+
+  // Event does not exist
+  if (!event) {
+    throw new AppError(
+      404,
+      "NOT_FOUND",
+      "Event not found"
+    );
+  }
+
+  return toEventResponse(event);
 }
 }
