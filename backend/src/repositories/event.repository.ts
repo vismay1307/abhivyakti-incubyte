@@ -16,6 +16,8 @@ import type {
 } from "drizzle-orm/node-postgres";
 
 import { events } from "../db/schema/events.js";
+import { bookings } from "../db/schema/bookings.js";
+import { AppError } from "../errors/app-error.js";
 
 import type {
   SearchEventInput,
@@ -39,6 +41,16 @@ export type CreateEventData = Pick<
 >;
 
 export type UpdateEventData = Partial<CreateEventData>;
+
+const MAX_SEATS = 2147483647n;
+
+const throwSeatLimitExceeded = (): never => {
+  throw new AppError(
+    400,
+    "SEAT_LIMIT_EXCEEDED",
+    "Available seats plus confirmed tickets exceed the maximum allowed limit"
+  );
+};
 
 // Escape SQL LIKE wildcard characters
 const containsPattern = (value: string): string => {
@@ -132,16 +144,45 @@ export class EventRepository {
     id: string,
     input: UpdateEventData
   ): Promise<Event | null> {
-    const [event] = await this.db
-      .update(events)
-      .set({
-        ...input,
-        updated_at: new Date(),
-      })
-      .where(eq(events.id, id))
-      .returning();
+    return this.db.transaction(async (tx) => {
+      const [currentEvent] = await tx
+        .select()
+        .from(events)
+        .where(eq(events.id, id))
+        .for("update");
 
-    return event ?? null;
+      if (!currentEvent) return null;
+
+      if (input.available_seats !== undefined) {
+        const [bookingTotal] = await tx
+          .select({
+            tickets: sql<string>`coalesce(sum(${bookings.tickets}), 0)::text`,
+          })
+          .from(bookings)
+          .where(and(
+            eq(bookings.event_id, id),
+            eq(bookings.status, "confirmed")
+          ));
+
+        if (
+          BigInt(input.available_seats) +
+            BigInt(bookingTotal?.tickets ?? "0") > MAX_SEATS
+        ) {
+          throwSeatLimitExceeded();
+        }
+      }
+
+      const [event] = await tx
+        .update(events)
+        .set({
+          ...input,
+          updated_at: new Date(),
+        })
+        .where(eq(events.id, id))
+        .returning();
+
+      return event ?? null;
+    });
   }
 
   // ========================================
@@ -267,18 +308,45 @@ export class EventRepository {
     id: string,
     seats: number
   ): Promise<Event | null> {
-    const [event] = await this.db
-      .update(events)
-      .set({
-        available_seats: sql<number>`
-          ${events.available_seats} + ${seats}
-        `,
+    return this.db.transaction(async (tx) => {
+      const [currentEvent] = await tx
+        .select()
+        .from(events)
+        .where(eq(events.id, id))
+        .for("update");
 
-        updated_at: new Date(),
-      })
-      .where(eq(events.id, id))
-      .returning();
+      if (!currentEvent) return null;
 
-    return event ?? null;
+      const [bookingTotal] = await tx
+        .select({
+          tickets: sql<string>`coalesce(sum(${bookings.tickets}), 0)::text`,
+        })
+        .from(bookings)
+        .where(and(
+          eq(bookings.event_id, id),
+          eq(bookings.status, "confirmed")
+        ));
+
+      if (
+        BigInt(currentEvent.available_seats) +
+          BigInt(bookingTotal?.tickets ?? "0") +
+          BigInt(seats) > MAX_SEATS
+      ) {
+        throwSeatLimitExceeded();
+      }
+
+      const [event] = await tx
+        .update(events)
+        .set({
+          available_seats: sql<number>`
+            ${events.available_seats} + ${seats}
+          `,
+          updated_at: new Date(),
+        })
+        .where(eq(events.id, id))
+        .returning();
+
+      return event ?? null;
+    });
   }
 }

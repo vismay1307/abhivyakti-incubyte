@@ -81,23 +81,24 @@ export class PostgresBookingTransactionManager
 
 
         // Insert booking using the same transaction.
-      createBooking: async (input) => {
-  try {
-    return await bookingRepository.createBooking(input);
-  } catch (error: unknown) {
-    // The event row is already locked.
-    // A missing user can cause a foreign key violation.
-    if (hasPostgresErrorCode(error, "23503")) {
-      throw new AppError(
-        401,
-        "UNAUTHORIZED",
-        "User account no longer exists"
-      );
-    }
+        createBooking: async (input) => {
+          try {
+            return await bookingRepository.createBooking(input);
+          } catch (error: unknown) {
+            // The event row is already locked.
+            // A missing user can cause a foreign key violation.
+            if (hasPostgresErrorCode(error, "23503")) {
+              throw new AppError(
+                401,
+                "UNAUTHORIZED",
+                "User account no longer exists"
+              );
+            }
 
-    throw error;
-  }
-},
+            throw error;
+          }
+        },
+      };
 
 
       // If callback throws, Drizzle rolls back the transaction.
