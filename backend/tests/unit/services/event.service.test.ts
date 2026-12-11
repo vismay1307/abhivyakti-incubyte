@@ -22,7 +22,75 @@ describe("Event Service", () => {
   deleteEvent: vi.fn(),
   searchEvents: vi.fn(),
 };
+describe("searchEvents", () => {
+  it("should pass search filters to the repository", async () => {
+    const filters = {
+      name: "Music",
+      venue: "Ahmedabad",
+      minPrice: 100,
+      maxPrice: 500,
+    };
 
+    repository.searchEvents.mockResolvedValue([]);
+
+    await service.searchEvents(filters);
+
+    expect(repository.searchEvents).toHaveBeenCalledWith(
+      filters
+    );
+  });
+
+  it("should map search results into API response format", async () => {
+    repository.searchEvents.mockResolvedValue([
+      databaseEvent,
+    ]);
+
+    const result = await service.searchEvents({
+      name: "Music",
+    });
+
+    expect(result).toEqual([
+      {
+        id: databaseEvent.id,
+        eventCode: databaseEvent.event_code,
+        name: databaseEvent.name,
+        venue: databaseEvent.venue,
+        category: databaseEvent.category,
+        eventDate: databaseEvent.event_date.toISOString(),
+        ticketPrice: Number(databaseEvent.ticket_price),
+        availableSeats: databaseEvent.available_seats,
+        createdAt: databaseEvent.created_at.toISOString(),
+        updatedAt: databaseEvent.updated_at.toISOString(),
+      },
+    ]);
+  });
+
+  it("should return an empty array when no events match", async () => {
+    repository.searchEvents.mockResolvedValue([]);
+
+    expect(
+      await service.searchEvents({ name: "Unknown Event" })
+    ).toEqual([]);
+  });
+
+  it("should support empty filters", async () => {
+    repository.searchEvents.mockResolvedValue([]);
+
+    await service.searchEvents({});
+
+    expect(repository.searchEvents).toHaveBeenCalledWith({});
+  });
+
+  it("should propagate unexpected repository errors", async () => {
+    repository.searchEvents.mockRejectedValue(
+      new Error("Database unavailable")
+    );
+
+    await expect(
+      service.searchEvents({})
+    ).rejects.toThrow("Database unavailable");
+  });
+});
   const service = new EventService(repository);
 
   const validInput: CreateEventInput = {
