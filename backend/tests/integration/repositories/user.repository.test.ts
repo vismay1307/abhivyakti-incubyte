@@ -24,14 +24,13 @@ describe("User Repository", () => {
   let database: ReturnType<typeof createDatabase>;
   let userRepository: UserRepository;
 
-  // Reusable test data
   const validUser = {
-    name: "Test User",
+    full_name: "Test User",
     email: "repo-test-user@example.com",
-    passwordHash: "test-password-hash",
+    password_hash: "test-password-hash",
   };
 
-  // Connect to the separate test database
+  // Connect to test database
   beforeAll(() => {
     if (env.NODE_ENV !== "test") {
       throw new Error("Tests must run in test environment");
@@ -52,14 +51,14 @@ describe("User Repository", () => {
     userRepository = new UserRepository(database.db);
   });
 
-  // Remove only repository test users before each test
+  // Clean repository test data before each test
   beforeEach(async () => {
     await database.db
       .delete(users)
       .where(like(users.email, "repo-test-%@example.com"));
   });
 
-  // Clean up test data and close database connection
+  // Clean up and close database connection
   afterAll(async () => {
     if (database) {
       try {
@@ -72,12 +71,11 @@ describe("User Repository", () => {
     }
   });
 
-  // 1. Create User
   describe("createUser", () => {
     it("should create a new user", async () => {
       const user = await userRepository.createUser(validUser);
 
-      expect(user.name).toBe(validUser.name);
+      expect(user.full_name).toBe(validUser.full_name);
       expect(user.email).toBe(validUser.email);
     });
 
@@ -85,7 +83,6 @@ describe("User Repository", () => {
       const createdUser =
         await userRepository.createUser(validUser);
 
-      // Query database directly to verify persistence
       const [storedUser] = await database.db
         .select()
         .from(users)
@@ -93,7 +90,7 @@ describe("User Repository", () => {
 
       expect(storedUser).toBeDefined();
       expect(storedUser?.email).toBe(validUser.email);
-      expect(storedUser?.name).toBe(validUser.name);
+      expect(storedUser?.full_name).toBe(validUser.full_name);
     });
 
     it("should generate a valid UUID for the user", async () => {
@@ -113,14 +110,14 @@ describe("User Repository", () => {
     it("should store the provided password hash", async () => {
       const user = await userRepository.createUser(validUser);
 
-      expect(user.passwordHash).toBe(validUser.passwordHash);
+      expect(user.password_hash).toBe(validUser.password_hash);
     });
 
     it("should automatically generate timestamps", async () => {
       const user = await userRepository.createUser(validUser);
 
-      expect(user.createdAt).toBeInstanceOf(Date);
-      expect(user.updatedAt).toBeInstanceOf(Date);
+      expect(user.created_at).toBeInstanceOf(Date);
+      expect(user.updated_at).toBeInstanceOf(Date);
     });
 
     it("should reject duplicate email addresses", async () => {
@@ -129,11 +126,10 @@ describe("User Repository", () => {
       await expect(
         userRepository.createUser({
           ...validUser,
-          name: "Another User",
+          full_name: "Another User",
         })
       ).rejects.toThrow();
 
-      // Verify that no duplicate user was inserted
       const storedUsers = await database.db
         .select()
         .from(users)
@@ -143,7 +139,6 @@ describe("User Repository", () => {
     });
   });
 
-  // 2. Find User by Email
   describe("findByEmail", () => {
     it("should return an existing user by email", async () => {
       const createdUser =
