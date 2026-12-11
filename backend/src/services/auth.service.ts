@@ -16,6 +16,7 @@ import {
 import { generateToken } from "../utils/jwt.js";
 
 import { AppError } from "../errors/app-error.js";
+import { hasPostgresErrorCode } from "../utils/postgres-error.js";
 
 // Repository methods required by AuthService
 export type AuthUserRepository = Pick<
@@ -34,32 +35,6 @@ export type LoginResult = {
   token: string;
   user: RegisteredUser;
 };
-// Check PostgreSQL unique constraint violation
-const isUniqueViolation = (error: unknown): boolean => {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-
-  // Direct PostgreSQL error
-  if ("code" in error && error.code === "23505") {
-    return true;
-  }
-
-  // PostgreSQL error wrapped by Drizzle
-  if ("cause" in error) {
-    const cause = error.cause;
-
-    return (
-      typeof cause === "object" &&
-      cause !== null &&
-      "code" in cause &&
-      cause.code === "23505"
-    );
-  }
-
-  return false;
-};
-
 export class AuthService {
   constructor(
     private readonly userRepository: AuthUserRepository
@@ -96,7 +71,7 @@ export class AuthService {
       });
     } catch (error: unknown) {
       // Prevent concurrent duplicate registrations
-      if (isUniqueViolation(error)) {
+      if (hasPostgresErrorCode(error, "23505")) {
         throw new AppError(
           409,
           "CONFLICT",
