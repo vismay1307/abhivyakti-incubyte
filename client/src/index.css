@@ -1,0 +1,188 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Poppins", sans-serif;
+  --font-heading: "Poppins", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-border: var(--primary-border);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-hover: var(--border-hover);
+
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* Light Theme */
+
+:root {
+  color-scheme: light;
+
+  --background: #F8F4E8;
+  --foreground: #27251F;
+
+  --card: #FCF9F1;
+  --card-foreground: #29261F;
+
+  --popover: #FCF9F1;
+  --popover-foreground: #29261F;
+
+  --primary: #F5B653;
+  --primary-foreground: #2B1608;
+  --primary-hover: #EFA63D;
+  --primary-active: #E6952D;
+  --primary-border: #D99A3D;
+
+  --secondary: #FCE8D5;
+  --secondary-foreground: #9A3412;
+
+  --muted: #EEE9DC;
+  --muted-foreground: #6B665B;
+
+  --accent: #FFD9B0;
+  --accent-foreground: #A65A16;
+  --accent-soft: #FFF0DF;
+
+  --destructive: #DC2626;
+  --success: #15803D;
+
+  --border: #CBC2AD;
+  --border-subtle: #DDD5C3;
+  --border-hover: #E39448;
+
+  --input: #938A74;
+  --ring: #C88A2B;
+
+  --radius: 0.625rem;
+
+  --sidebar: #F1EBDD;
+  --sidebar-foreground: #28251F;
+  --sidebar-primary: #F5B653;
+  --sidebar-primary-foreground: #2B1608;
+  --sidebar-accent: #FFD9B0;
+  --sidebar-accent-foreground: #6B350D;
+  --sidebar-border: #CBC2AD;
+  --sidebar-ring: #C88A2B;
+}
+
+/* Dark Theme */
+
+.dark {
+  color-scheme: dark;
+
+  --background: #24221F;
+  --foreground: #F3EFE6;
+
+  --card: #302D28;
+  --card-foreground: #F3EFE6;
+
+  --popover: #38342E;
+  --popover-foreground: #F3EFE6;
+
+  --primary: #F6B45A;
+  --primary-foreground: #1F1208;
+  --primary-hover: #FFC477;
+  --primary-active: #EFA13A;
+  --primary-border: #DFA14B;
+
+  --secondary: #403329;
+  --secondary-foreground: #FDBA74;
+
+  --muted: #3C3832;
+  --muted-foreground: #B5AEA1;
+
+  --accent: #503B29;
+  --accent-foreground: #F6C477;
+  --accent-soft: #392F25;
+
+  --destructive: #F87171;
+  --success: #4ADE80;
+
+  --border: #514B42;
+  --border-subtle: #403B34;
+  --border-hover: #C68D49;
+
+  --input: #81786A;
+  --ring: #F6C477;
+
+  --radius: 0.625rem;
+
+  --sidebar: #292622;
+  --sidebar-foreground: #F3EFE6;
+  --sidebar-primary: #F6B45A;
+  --sidebar-primary-foreground: #1F1208;
+  --sidebar-accent: #503B29;
+  --sidebar-accent-foreground: #F6C477;
+  --sidebar-border: #514B42;
+  --sidebar-ring: #F6C477;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}

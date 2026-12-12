@@ -1,9 +1,7 @@
-import React from 'react'
+import { AppRoutes } from "./routes/AppRoutes";
 
-const AbhivyaktiIncubyte = () => {
-  return (
-    <div>AbhivyaktiIncubyte</div>
-  )
+function App() {
+  return <AppRoutes />;
 }
 
-export default AbhivyaktiIncubyte
+export default App;
