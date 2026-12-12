@@ -12,6 +12,28 @@
       name="description"
       content="Abhivyakti - Event Ticket Booking System"
     />
+    <script>
+  (() => {
+    let theme = "light";
+
+    try {
+      if (
+        localStorage.getItem("abhivyakti-theme") === "dark"
+      ) {
+        theme = "dark";
+      }
+    } catch {
+      // Fall back to light mode.
+    }
+
+    document.documentElement.classList.toggle(
+      "dark",
+      theme === "dark"
+    );
+
+    document.documentElement.style.colorScheme = theme;
+  })();
+</script>
 
     <title>Abhivyakti</title>
   </head>
