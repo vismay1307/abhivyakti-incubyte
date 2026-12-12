@@ -13,6 +13,12 @@ describe("Database URL Selection", () => {
     JWT_SECRET: "test-secret-key",
     JWT_EXPIRES_IN: "7d",
     CLIENT_URL: "http://localhost:5173",
+    SMTP_HOST: "",
+    SMTP_PORT: 587,
+    SMTP_SECURE: false,
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    SMTP_FROM: "",
   };
 
   it("should select DATABASE_URL in development environment", () => {

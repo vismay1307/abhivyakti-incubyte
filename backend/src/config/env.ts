@@ -41,6 +41,21 @@ const envSchema = z
           message: "Must be a valid HTTP or HTTPS URL",
         }
       ),
+
+    SMTP_HOST: z.string().default(""),
+
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+
+    SMTP_SECURE: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+
+    SMTP_USER: z.string().default(""),
+
+    SMTP_PASS: z.string().default(""),
+
+    SMTP_FROM: z.string().default(""),
   })
   .superRefine((env, ctx) => {
     // Test database URL is mandatory in the test environment

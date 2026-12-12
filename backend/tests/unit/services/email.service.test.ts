@@ -3,6 +3,7 @@ import { EmailService } from "../../../src/services/email.service.js";
 
 describe("EmailService", () => {
   const sendMail = vi.fn(async (_message: {
+    from: string;
     to: string;
     subject: string;
     text: string;
@@ -27,6 +28,7 @@ describe("EmailService", () => {
 
     expect(sendMail).toHaveBeenCalledOnce();
     const [message] = sendMail.mock.calls[0] ?? [];
+    if (!message) throw new Error("Email was not sent");
     expect(message).toMatchObject({
       to: "customer@example.com",
       subject: expect.stringContaining("Abhivyakti"),
