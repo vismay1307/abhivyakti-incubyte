@@ -1,25 +1,21 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 
 import {
   bookEvent,
+  getMyBookings,
 } from "../api/bookings.api";
 
-import {
-  bookingQueryKeys,
-} from "../api/booking-query-keys";
+import { eventQueryKeys } from "../api/event-query-keys";
 
-import {
-  eventQueryKeys,
-} from "../api/event-query-keys";
+import { bookingQueryKeys } from "../api/booking-query-keys";
 
-import {
-  getHttpStatus,
-} from "../utils/api-error";
+import { getHttpStatus } from "../utils/api-error";
 
-interface BookEventVariables {
+interface BookEventInput {
   eventId: string;
   tickets: number;
 }
@@ -31,7 +27,7 @@ export function useBookEvent() {
     mutationFn: ({
       eventId,
       tickets,
-    }: BookEventVariables) =>
+    }: BookEventInput) =>
       bookEvent(eventId, { tickets }),
 
     retry: false,
@@ -52,14 +48,27 @@ export function useBookEvent() {
       const status = getHttpStatus(error);
 
       if (
-        status === 409 ||
         status === 400 ||
-        status === 404
+        status === 404 ||
+        status === 409
       ) {
         await queryClient.invalidateQueries({
           queryKey: eventQueryKeys.all,
         });
       }
     },
+  });
+}
+
+export function useMyBookings(
+  userId: string | undefined
+) {
+  return useQuery({
+    queryKey: bookingQueryKeys.mine(userId ?? ""),
+
+    queryFn: ({ signal }) =>
+      getMyBookings(signal),
+
+    enabled: Boolean(userId),
   });
 }
