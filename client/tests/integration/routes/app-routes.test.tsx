@@ -1,4 +1,5 @@
 import {
+  beforeEach,
   describe,
   expect,
   it,
@@ -13,6 +14,12 @@ import {
 import userEvent from "@testing-library/user-event";
 
 import { MemoryRouter } from "react-router-dom";
+
+import { http, HttpResponse } from "msw";
+
+import { server } from "../../mocks/server";
+
+import { env } from "../../../src/config/env";
 
 import { AppRoutes } from "../../../src/routes/AppRoutes";
 
@@ -69,12 +76,27 @@ function renderRoute(
 }
 
 describe("Application Routing", () => {
+  // Mock the events API because EventsPage
+  // now fetches upcoming events on mount.
+  beforeEach(() => {
+    server.use(
+      http.get(
+        `${env.VITE_API_URL}/events`,
+        () =>
+          HttpResponse.json({
+            success: true,
+            data: [],
+          })
+      )
+    );
+  });
+
   it("should redirect authenticated users from home to events", () => {
     renderRoute("/");
 
     expect(
       screen.getByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
   });
@@ -84,7 +106,7 @@ describe("Application Routing", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
   });
@@ -93,9 +115,9 @@ describe("Application Routing", () => {
     renderRoute("/login", "guest");
 
     expect(
-     screen.getByRole("heading", {
-  name: "Welcome back",
-})
+      screen.getByRole("heading", {
+        name: "Welcome back",
+      })
     ).toBeInTheDocument();
   });
 
@@ -222,7 +244,7 @@ describe("Application Routing", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
   });
@@ -265,7 +287,7 @@ describe("Application Routing", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
   });
