@@ -317,4 +317,180 @@ describe("My Bookings Dashboard", () => {
       screen.getByRole("article")
     ).toBeInTheDocument();
   });
+  it("should open a cancellation confirmation dialog", async () => {
+  const user = userEvent.setup();
+
+  mockBookings([bookingHistoryFixture]);
+
+  renderPage();
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Cancel Booking",
+    })
+  );
+
+  expect(
+    screen.getByRole("dialog")
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("heading", {
+      name: "Cancel Booking?",
+    })
+  ).toBeInTheDocument();
+});
+
+it("should close the cancellation dialog without cancelling", async () => {
+  const user = userEvent.setup();
+
+  mockBookings([bookingHistoryFixture]);
+
+  renderPage();
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Cancel Booking",
+    })
+  );
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Keep Booking",
+    })
+  );
+
+  expect(
+    screen.queryByRole("dialog")
+  ).not.toBeInTheDocument();
+
+  expect(
+    screen.getByRole("button", {
+      name: "Cancel Booking",
+    })
+  ).toBeEnabled();
+});
+
+it("should update booking history after successful cancellation", async () => {
+  const user = userEvent.setup();
+
+  let isCancelled = false;
+
+  const updatedBooking = {
+    ...bookingHistoryFixture,
+    status: "cancelled" as const,
+    cancelledAt: "2026-12-12T11:00:00.000Z",
+  };
+
+  server.use(
+    http.get(`${BASE_URL}/bookings/me`, () =>
+      HttpResponse.json({
+        success: true,
+        data: [
+          isCancelled
+            ? updatedBooking
+            : bookingHistoryFixture,
+        ],
+      })
+    ),
+
+    http.post(
+      `${BASE_URL}/bookings/${bookingHistoryFixture.id}/cancel`,
+      () => {
+        isCancelled = true;
+
+        return HttpResponse.json({
+          success: true,
+          message: "Booking cancelled successfully",
+          data: updatedBooking,
+        });
+      }
+    )
+  );
+
+  renderPage();
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Cancel Booking",
+    })
+  );
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Confirm Cancellation",
+    })
+  );
+
+  expect(
+    await screen.findByText(
+      "Booking cancelled successfully."
+    )
+  ).toBeInTheDocument();
+
+  const card = screen.getByRole("article");
+
+  expect(
+    within(card).getByText("Cancelled")
+  ).toBeInTheDocument();
+
+  expect(
+    screen.queryByRole("dialog")
+  ).not.toBeInTheDocument();
+
+  expect(
+    within(card).queryByRole("button", {
+      name: "Cancel Booking",
+    })
+  ).not.toBeInTheDocument();
+});
+
+it("should preserve the booking when cancellation fails", async () => {
+  const user = userEvent.setup();
+
+  mockBookings([bookingHistoryFixture]);
+
+  server.use(
+    http.post(
+      `${BASE_URL}/bookings/${bookingHistoryFixture.id}/cancel`,
+      () =>
+        HttpResponse.json(
+          {
+            success: false,
+            error: {
+              code: "FORBIDDEN",
+              message: "Cancellation is not permitted",
+            },
+          },
+          { status: 403 }
+        )
+    )
+  );
+
+  renderPage();
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Cancel Booking",
+    })
+  );
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Confirm Cancellation",
+    })
+  );
+
+  expect(
+    await screen.findByRole("alert")
+  ).toHaveTextContent(
+    "Cancellation is not permitted"
+  );
+
+  expect(
+    within(screen.getByRole("article", {
+      hidden: true,
+    })).getByText("Confirmed")
+  ).toBeInTheDocument();
+});
 });
