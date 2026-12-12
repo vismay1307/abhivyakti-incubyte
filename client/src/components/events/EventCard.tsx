@@ -9,6 +9,14 @@ import type {
   Event,
 } from "../../types/event.types";
 
+import {
+  useEventAvailability,
+} from "../../hooks/useEventAvailability";
+
+import {
+  getEventAvailability,
+} from "../../utils/event-availability";
+
 interface EventCardProps {
   event: Event;
   onBook?: (event: Event) => void;
@@ -18,29 +26,32 @@ export function EventCard({
   event,
   onBook,
 }: EventCardProps) {
-  const isSoldOut =
-    event.availableSeats <= 0;
-
-  const isStarted =
-    new Date(event.eventDate).getTime() <=
-    // eslint-disable-next-line react-hooks/purity
-    Date.now();
+  const availability =
+    useEventAvailability(event);
 
   const canBook =
-    !isSoldOut &&
-    !isStarted &&
+    availability === "available" &&
     Boolean(onBook);
 
-  const formattedDate =
-    new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-      timeZone: "Asia/Kolkata",
-    }).format(new Date(event.eventDate));
+  const eventDate = new Date(
+    event.eventDate
+  );
+
+  const isValidDate = Number.isFinite(
+    eventDate.getTime()
+  );
+
+  const formattedDate = isValidDate
+    ? new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata",
+      }).format(eventDate)
+    : "Date unavailable";
 
   const formattedPrice =
     event.ticketPrice === 0
@@ -52,16 +63,26 @@ export function EventCard({
           maximumFractionDigits: 2,
         }).format(event.ticketPrice);
 
-  const bookingLabel = isStarted
-    ? "Event Started"
-    : isSoldOut
-      ? "Sold Out"
-      : "Book Tickets";
+  const bookingLabels = {
+    available: "Book Tickets",
+    "sold-out": "Sold Out",
+    started: "Event Started",
+    unavailable: "Unavailable",
+  };
+
+  function handleBook() {
+    // Recheck availability at the moment of clicking.
+    if (
+      getEventAvailability(event) === "available"
+    ) {
+      onBook?.(event);
+    }
+  }
 
   return (
     <article
       className="
-        flex h-full flex-col
+        flex h-full min-w-0 flex-col
         rounded-xl border border-border
         bg-card p-5
         transition-colors
@@ -69,10 +90,10 @@ export function EventCard({
         sm:p-6
       "
     >
-      {/* Category and event code */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           className="
+            max-w-full break-words
             rounded-md bg-secondary
             px-3 py-1 text-xs font-medium
             text-secondary-foreground
@@ -81,23 +102,15 @@ export function EventCard({
           {event.category}
         </span>
 
-        <span className="text-xs text-muted-foreground">
+        <span className="max-w-full break-all text-xs text-muted-foreground">
           {event.eventCode}
         </span>
       </div>
 
-      {/* Event name */}
-      <h2
-        className="
-          mt-5 break-words
-          text-xl font-semibold
-          text-card-foreground
-        "
-      >
+      <h2 className="mt-5 break-words text-xl font-semibold text-card-foreground">
         {event.name}
       </h2>
 
-      {/* Event information */}
       <div className="mt-4 space-y-3 text-sm text-muted-foreground">
         <div className="flex items-start gap-2">
           <MapPin
@@ -105,7 +118,7 @@ export function EventCard({
             className="mt-0.5 size-4 shrink-0"
           />
 
-          <span className="break-words">
+          <span className="min-w-0 break-words">
             {event.venue}
           </span>
         </div>
@@ -116,9 +129,13 @@ export function EventCard({
             className="mt-0.5 size-4 shrink-0"
           />
 
-          <time dateTime={event.eventDate}>
-            {formattedDate} IST
-          </time>
+          {isValidDate ? (
+            <time dateTime={event.eventDate}>
+              {formattedDate} IST
+            </time>
+          ) : (
+            <span>Date unavailable</span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -129,12 +146,12 @@ export function EventCard({
 
           <span
             className={
-              isSoldOut
-                ? "text-destructive"
-                : "text-success"
+              availability === "available"
+                ? "text-success"
+                : "text-muted-foreground"
             }
           >
-            {event.availableSeats}{" "}
+            {Math.max(0, event.availableSeats)}{" "}
             {event.availableSeats === 1
               ? "seat"
               : "seats"}{" "}
@@ -143,7 +160,6 @@ export function EventCard({
         </div>
       </div>
 
-      {/* Price and booking action */}
       <div className="mt-auto pt-6">
         <div className="border-t border-border-subtle pt-5">
           <div className="mb-4">
@@ -151,7 +167,7 @@ export function EventCard({
               Ticket price
             </p>
 
-            <p className="mt-1 text-2xl font-semibold">
+            <p className="mt-1 break-words text-2xl font-semibold">
               {formattedPrice}
             </p>
           </div>
@@ -159,7 +175,7 @@ export function EventCard({
           <button
             type="button"
             disabled={!canBook}
-            onClick={() => onBook?.(event)}
+            onClick={handleBook}
             className="
               flex min-h-11 w-full
               items-center justify-center gap-2
@@ -180,7 +196,7 @@ export function EventCard({
               className="size-4"
             />
 
-            {bookingLabel}
+            {bookingLabels[availability]}
           </button>
         </div>
       </div>
