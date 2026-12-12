@@ -2,11 +2,13 @@ import { useState } from "react";
 
 import {
   CircleAlert,
+  CircleCheck,
   Plus,
   RefreshCw,
+  X,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import {
   useEvents,
@@ -22,16 +24,36 @@ import {
 } from "../../components/events/EventListStates";
 
 import { AdminEventCard } from "../../components/admin/AdminEventCard";
+import { DeleteEventDialog } from "../../components/admin/DeleteEventDialog";
+import { AddSeatsDialog } from "../../components/admin/AddSeatsDialog";
 
 import type {
+  Event,
   EventSearchFilters,
 } from "../../types/event.types";
 
 import { getApiErrorMessage } from "../../utils/api-error";
 
+type AdminAction = {
+  type: "delete" | "add-seats";
+  event: Event;
+};
+
 export function ManageEventsPage() {
+  const location = useLocation();
+
   const [filters, setFilters] =
     useState<EventSearchFilters>({});
+
+  const [action, setAction] =
+    useState<AdminAction | null>(null);
+
+  const [successMessage, setSuccessMessage] = useState(
+    () =>
+      typeof location.state?.message === "string"
+        ? location.state.message
+        : ""
+  );
 
   const hasFilters =
     Object.keys(filters).length > 0;
@@ -57,12 +79,10 @@ export function ManageEventsPage() {
   } = activeQuery;
 
   const events = data ?? [];
-
   const hasData = data !== undefined;
 
   const totalSeats = events.reduce(
-    (total, event) =>
-      total + event.availableSeats,
+    (total, event) => total + event.availableSeats,
     0
   );
 
@@ -91,6 +111,26 @@ export function ManageEventsPage() {
     ? "matching"
     : "upcoming";
 
+  // Use the latest inventory when available.
+  const selectedEvent = action
+    ? events.find(
+        (event) => event.id === action.event.id
+      ) ?? action.event
+    : null;
+
+  function openAction(
+    type: AdminAction["type"],
+    event: Event
+  ) {
+    setSuccessMessage("");
+    setAction({ type, event });
+  }
+
+  function completeAction(message: string) {
+    setAction(null);
+    setSuccessMessage(message);
+  }
+
   return (
     <section className="mx-auto max-w-7xl space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -109,16 +149,43 @@ export function ManageEventsPage() {
           className="
             inline-flex min-h-11 items-center
             justify-center gap-2 rounded-lg
-            border border-primary-border
-            bg-primary px-4 py-3 text-sm
-            font-semibold text-primary-foreground
-            hover:bg-primary-hover
+            border border-primary-border bg-primary
+            px-4 py-3 text-sm font-semibold
+            text-primary-foreground hover:bg-primary-hover
           "
         >
           <Plus size={18} aria-hidden="true" />
           Create Event
         </Link>
       </header>
+
+      {successMessage && (
+        <div
+          role="status"
+          className="
+            flex items-center gap-3 rounded-lg
+            border border-success/30 bg-card p-4
+          "
+        >
+          <CircleCheck
+            size={20}
+            className="shrink-0 text-success"
+            aria-hidden="true"
+          />
+
+          <p className="flex-1 text-sm">
+            {successMessage}
+          </p>
+
+          <button
+            type="button"
+            aria-label="Dismiss success message"
+            onClick={() => setSuccessMessage("")}
+          >
+            <X size={18} />
+          </button>
+        </div>
+      )}
 
       {hasData && (
         <section
@@ -128,10 +195,7 @@ export function ManageEventsPage() {
           {summary.map((item) => (
             <div
               key={item.label}
-              className="
-                rounded-xl border border-border
-                bg-card p-5
-              "
+              className="rounded-xl border bg-card p-5"
             >
               <p className="text-sm text-muted-foreground">
                 {item.label}
@@ -165,9 +229,7 @@ export function ManageEventsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               {events.length} {countLabel}{" "}
-              {events.length === 1
-                ? "event"
-                : "events"}
+              {events.length === 1 ? "event" : "events"}
             </p>
 
             <button
@@ -177,9 +239,8 @@ export function ManageEventsPage() {
               onClick={() => void refetch()}
               className="
                 inline-flex min-h-10 items-center gap-2
-                rounded-lg border border-border
-                bg-card px-4 py-2 text-sm
-                hover:bg-accent-soft
+                rounded-lg border bg-card px-4 py-2
+                text-sm hover:bg-accent-soft
                 disabled:opacity-50
               "
             >
@@ -199,15 +260,14 @@ export function ManageEventsPage() {
             <div
               role="alert"
               className="
-                flex items-start gap-3
-                rounded-lg border border-border
-                bg-card p-4 text-sm
+                flex items-start gap-3 rounded-lg
+                border bg-card p-4 text-sm
               "
             >
               <CircleAlert
                 size={18}
-                aria-hidden="true"
                 className="shrink-0 text-destructive"
+                aria-hidden="true"
               />
 
               <div>
@@ -230,11 +290,40 @@ export function ManageEventsPage() {
                 <AdminEventCard
                   key={event.id}
                   event={event}
+                  onDelete={(event) =>
+                    openAction("delete", event)
+                  }
+                  onAddSeats={(event) =>
+                    openAction("add-seats", event)
+                  }
+                  isPending={action !== null}
                 />
               ))}
             </div>
           )}
         </>
+      )}
+
+      {action?.type === "delete" && selectedEvent && (
+        <DeleteEventDialog
+          key={selectedEvent.id}
+          event={selectedEvent}
+          onClose={() => setAction(null)}
+          onSuccess={() =>
+            completeAction("Event deleted successfully.")
+          }
+        />
+      )}
+
+      {action?.type === "add-seats" && selectedEvent && (
+        <AddSeatsDialog
+          key={selectedEvent.id}
+          event={selectedEvent}
+          onClose={() => setAction(null)}
+          onSuccess={() =>
+            completeAction("Seats added successfully.")
+          }
+        />
       )}
     </section>
   );
