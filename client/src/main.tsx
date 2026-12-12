@@ -8,6 +8,8 @@ import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 
+import { AppProviders } from "./providers/AppProviders";
+
 import App from "./App";
 import "./index.css";
 
@@ -16,7 +18,9 @@ createRoot(
 ).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AppProviders>
+        <App />
+      </AppProviders>
     </BrowserRouter>
   </StrictMode>
 );
