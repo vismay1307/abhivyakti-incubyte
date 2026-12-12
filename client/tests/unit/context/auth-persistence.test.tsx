@@ -66,11 +66,16 @@ function createWrapper() {
 }
 
 describe("Authentication Persistence", () => {
-  it("should not verify a session when no token exists", () => {
+  it("should not verify a session when no token exists", async () => {
     vi.mocked(getCurrentUser).mockClear();
 
     renderHook(() => useAuth(), {
       wrapper: createWrapper(),
+    });
+
+    // Allow scheduled microtasks to complete.
+    await act(async () => {
+      await Promise.resolve();
     });
 
     expect(
@@ -290,10 +295,29 @@ describe("Authentication Persistence", () => {
       { wrapper: createWrapper() }
     );
 
+    // FIX: Wait until session verification actually starts.
+    await waitFor(() => {
+      expect(
+        getCurrentUser
+      ).toHaveBeenCalledWith("stored-token");
+
+      expect(typeof resolveSession).toBe(
+        "function"
+      );
+    });
+
+    // Logout while the old verification is pending.
     act(() => {
       result.current.logout();
     });
 
+    expect(result.current.status).toBe(
+      "anonymous"
+    );
+
+    expect(getToken()).toBeNull();
+
+    // Complete the old verification request.
     await act(async () => {
       resolveSession({
         userId: "user-123",
@@ -301,6 +325,7 @@ describe("Authentication Persistence", () => {
       });
     });
 
+    // The old response must not restore the session.
     expect(result.current.status).toBe(
       "anonymous"
     );
@@ -341,6 +366,19 @@ describe("Authentication Persistence", () => {
       { wrapper: createWrapper() }
     );
 
+    // FIX: Ensure the old verification request is pending
+    // before starting a new login.
+    await waitFor(() => {
+      expect(
+        getCurrentUser
+      ).toHaveBeenCalledWith("old-token");
+
+      expect(typeof rejectSession).toBe(
+        "function"
+      );
+    });
+
+    // Start a new authentication session.
     await act(async () => {
       await result.current.login({
         email: "new@example.com",
@@ -348,14 +386,7 @@ describe("Authentication Persistence", () => {
       });
     });
 
-    await act(async () => {
-      rejectSession({
-        response: {
-          status: 401,
-        },
-      });
-    });
-
+    // Confirm that the new login succeeded.
     expect(getToken()).toBe("new-token");
 
     expect(result.current.user?.id).toBe(
@@ -365,6 +396,30 @@ describe("Authentication Persistence", () => {
     expect(result.current.status).toBe(
       "authenticated"
     );
+
+    // The old verification request returns 401.
+    await act(async () => {
+      rejectSession({
+        response: {
+          status: 401,
+        },
+      });
+    });
+
+    // The old failure must not invalidate the new session.
+    expect(getToken()).toBe("new-token");
+
+    expect(result.current.user?.id).toBe(
+      "new-user"
+    );
+
+    expect(result.current.status).toBe(
+      "authenticated"
+    );
+
+    expect(
+      result.current.isAuthenticated
+    ).toBe(true);
   });
 
   it("should ignore a pending login response after logout", async () => {
@@ -416,5 +471,11 @@ describe("Authentication Persistence", () => {
     expect(result.current.status).toBe(
       "anonymous"
     );
+
+    expect(result.current.user).toBeNull();
+
+    expect(
+      result.current.isAuthenticated
+    ).toBe(false);
   });
 });

@@ -140,18 +140,41 @@ export function AuthProvider({
     [logout]
   );
 
-  useEffect(() => {
-    const token = getToken();
+useEffect(() => {
+  let cancelled = false;
 
-    if (token) {
+  const token = getToken();
+
+  // Capture the current authentication operation.
+  const scheduledVersion = sessionVersion.current;
+
+  if (token) {
+    queueMicrotask(() => {
+      // Do not start verification after cleanup.
+      if (cancelled) {
+        return;
+      }
+
+      // Do not override a newer login or logout.
+      if (scheduledVersion !== sessionVersion.current) {
+        return;
+      }
+
+      // Do not verify an outdated token.
+      if (getToken() !== token) {
+        return;
+      }
+
       void verifySession(token);
-    }
+    });
+  }
 
-    return () => {
-      sessionVersion.current += 1;
-    };
-  }, [verifySession]);
+  return () => {
+    cancelled = true;
 
+    sessionVersion.current += 1;
+  };
+}, [verifySession]);
   const retrySession = useCallback(async () => {
     // A failed logout must not restore an old token.
     if (logoutFailed.current) {
