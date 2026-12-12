@@ -41,6 +41,8 @@ describe("Users database schema", () => {
       ["full_name", "varchar(255)"],
       ["email", "varchar(255)"],
       ["password_hash", "text"],
+      ["email_verified_at", expect.stringMatching(/^timestamp/)],
+      ["token_version", "integer"],
       ["role", "user_role"],
       ["created_at", expect.stringMatching(/^timestamp/)],
       ["updated_at", expect.stringMatching(/^timestamp/)],
@@ -56,6 +58,10 @@ describe("Users database schema", () => {
     expect(byName.get("full_name")?.notNull).toBe(true);
     expect(byName.get("email")?.notNull).toBe(true);
     expect(byName.get("password_hash")?.notNull).toBe(true);
+    expect(byName.get("email_verified_at")?.notNull).toBe(false);
+    expect(byName.get("token_version")?.notNull).toBe(true);
+    expect(byName.get("token_version")?.hasDefault).toBe(true);
+    expect(byName.get("token_version")?.default).toBe(0);
   });
 
   it("enforces unique email addresses", () => {

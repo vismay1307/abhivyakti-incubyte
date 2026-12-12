@@ -36,6 +36,7 @@ describe("AuthService - Login", () => {
     full_name: "Test User",
     email: input.email,
     password_hash: "hashed-password",
+    session_version: 0,
     role: "customer",
     created_at: new Date(),
     updated_at: new Date(),
@@ -125,6 +126,7 @@ describe("AuthService - Login", () => {
     expect(generateToken).toHaveBeenCalledWith({
       userId: user.id,
       role: user.role,
+      sessionVersion: user.session_version,
     });
   });
 

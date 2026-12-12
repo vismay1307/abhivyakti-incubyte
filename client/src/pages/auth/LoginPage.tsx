@@ -149,6 +149,15 @@ export function LoginPage() {
         />
       </form>
 
+      <p className="text-right text-sm">
+        <Link
+          to="/forgot-password"
+          className="font-medium text-accent-foreground hover:underline"
+        >
+          Forgot Password?
+        </Link>
+      </p>
+
       <p className="text-center text-sm text-muted-foreground">
         Don't have an account?{" "}
         <Link

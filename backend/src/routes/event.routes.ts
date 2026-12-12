@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
 
 import {
   EventController,
@@ -9,17 +10,14 @@ import {
 } from "../controllers/booking.controllers.js";
 
 import {
-  authenticate,
-} from "../middleware/auth.middleware.js";
-
-import {
   requireRole,
 } from "../middleware/role.middleware.js";
 
 
 export const createEventRouter = (
   controller: EventController,
-  bookingController: BookingController
+  bookingController: BookingController,
+  authenticate: RequestHandler
 ): Router => {
 
   const router = Router();

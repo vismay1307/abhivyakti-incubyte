@@ -1,14 +1,15 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
 
 import type {
   AuthController,
 } from "../controllers/auth.controllers.js";
 
-import { authenticate } from "../middleware/auth.middleware.js";
 import { createForgotPasswordRateLimit } from "../middleware/forgot-password-rate-limit.js";
 
 export const createAuthRouter = (
-  authController: AuthController
+  authController: AuthController,
+  authenticate: RequestHandler
 ): Router => {
   const router = Router();
 
@@ -22,6 +23,8 @@ export const createAuthRouter = (
     createForgotPasswordRateLimit(),
     authController.forgotPassword
   );
+
+  router.post("/reset-password", authController.resetPassword);
 
   // Protected route
   router.get(

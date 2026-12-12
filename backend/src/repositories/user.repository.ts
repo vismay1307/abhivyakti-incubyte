@@ -52,4 +52,14 @@ export class UserRepository {
 
     return user ?? null;
   }
+
+  async findById(id: string): Promise<User | null> {
+    const [user] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1);
+
+    return user ?? null;
+  }
 }

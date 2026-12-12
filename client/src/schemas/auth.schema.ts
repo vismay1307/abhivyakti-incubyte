@@ -60,10 +60,20 @@ export const loginSchema = z
   })
   .strict();
 
+export const forgotPasswordSchema = z
+  .object({
+    email: emailSchema,
+  })
+  .strict();
+
 export type RegisterFormData = z.infer<
   typeof registerSchema
 >;
 
 export type LoginFormData = z.infer<
   typeof loginSchema
+>;
+
+export type ForgotPasswordFormData = z.infer<
+  typeof forgotPasswordSchema
 >;

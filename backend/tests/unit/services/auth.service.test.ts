@@ -35,6 +35,7 @@ describe("Auth Service - Registration", () => {
     full_name: validInput.name,
     email: validInput.email,
     password_hash: hashedPassword,
+    session_version: 0,
     role: "customer",
     created_at: new Date("2026-01-01"),
     updated_at: new Date("2026-01-01"),

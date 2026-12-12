@@ -46,6 +46,15 @@ export async function loginUser(
   return response.data.data;
 }
 
+export async function requestPasswordReset(
+  input: { email: string }
+): Promise<void> {
+  await apiClient.post(
+    "/auth/forgot-password",
+    { email: input.email }
+  );
+}
+
 export async function getCurrentUser(
   token: string
 ): Promise<AuthClaims> {

@@ -15,6 +15,7 @@ import {
   registerSchema,
   loginSchema,
   forgotPasswordSchema,
+  resetPasswordSchema,
 } from "../validators/auth.validators.js";
 
 export class AuthController {
@@ -80,6 +81,26 @@ forgotPassword = async (
     res.status(200).json({
       success: true,
       message: "If an account exists for that email, password reset instructions have been sent.",
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+resetPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const input = resetPasswordSchema.parse(req.body);
+    await this.passwordResetService.resetPassword(
+      input.token,
+      input.password
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Password reset successfully. Please sign in with your new password.",
     });
   } catch (error: unknown) {
     next(error);

@@ -10,6 +10,7 @@ import { UserRepository } from "./repositories/user.repository.js";
 import { AuthService } from "./services/auth.service.js";
 import { AuthController } from "./controllers/auth.controllers.js";
 import { createAuthRouter } from "./routes/auth.routes.js";
+import { createAuthenticate } from "./middleware/auth.middleware.js";
 import { PasswordResetTokenRepository } from "./repositories/password-reset-token.repository.js";
 import { PasswordResetService } from "./services/password-reset.service.js";
 import { EmailService } from "./services/email.service.js";
@@ -75,6 +76,7 @@ export const createApp = (
     // ==========================================
 
     const userRepository = new UserRepository(db);
+    const authenticate = createAuthenticate(userRepository);
 
     const authService = new AuthService(
       userRepository
@@ -94,7 +96,7 @@ export const createApp = (
 
     app.use(
       "/api/auth",
-      createAuthRouter(authController)
+      createAuthRouter(authController, authenticate)
     );
 
     // ==========================================
@@ -130,7 +132,8 @@ export const createApp = (
       "/api/events",
       createEventRouter(
         eventController,
-        bookingController
+        bookingController,
+        authenticate
       )
     );
 
@@ -168,7 +171,7 @@ export const createApp = (
 
     app.use(
       "/api/bookings",
-      createBookingRouter(bookingsController)
+      createBookingRouter(bookingsController, authenticate)
     );
   }
 

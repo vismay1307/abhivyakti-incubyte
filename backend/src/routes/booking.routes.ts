@@ -1,15 +1,13 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
 
 import type {
   BookingsController,
 } from "../controllers/bookings.controllers.js";
 
-import {
-  authenticate,
-} from "../middleware/auth.middleware.js";
-
 export const createBookingRouter = (
-  controller: BookingsController
+  controller: BookingsController,
+  authenticate: RequestHandler
 ): Router => {
   const router = Router();
 

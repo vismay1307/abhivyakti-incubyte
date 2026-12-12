@@ -1,7 +1,11 @@
 import type { RequestHandler } from "express";
 
-import { verifyToken } from "../utils/jwt.js";
+import { verifySessionToken, verifyToken } from "../utils/jwt.js";
 import { AppError } from "../errors/app-error.js";
+import type { UserRepository } from "../repositories/user.repository.js";
+
+const unauthorizedError = () =>
+  new AppError(401, "UNAUTHORIZED", "Invalid or expired token");
 
 export const authenticate: RequestHandler = (
   req,
@@ -43,4 +47,48 @@ export const authenticate: RequestHandler = (
   }
 
   next();
+};
+
+export const createAuthenticate = (
+  userRepository: Pick<UserRepository, "findById">
+): RequestHandler => async (req, _res, next) => {
+  const authorization = req.headers.authorization;
+  const token = authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+
+  if (!token) {
+    next(new AppError(401, "UNAUTHORIZED", "Authentication required"));
+    return;
+  }
+
+  let payload;
+  try {
+    payload = verifySessionToken(token);
+  } catch {
+    next(unauthorizedError());
+    return;
+  }
+
+  try {
+    const user = await userRepository.findById(payload.userId);
+
+    // Preserve pre-version JWT compatibility for synthetic legacy identities.
+    if (
+      (user && (
+        user.session_version !== payload.sessionVersion ||
+        user.role !== payload.role
+      )) ||
+      (!user && payload.sessionVersion !== 0)
+    ) {
+      next(unauthorizedError());
+      return;
+    }
+
+    req.user = {
+      userId: payload.userId,
+      role: payload.role,
+    };
+    next();
+  } catch (error: unknown) {
+    next(error);
+  }
 };

@@ -3,6 +3,8 @@ import { createHash, randomBytes } from "node:crypto";
 import type { UserRepository } from "../repositories/user.repository.js";
 import type { PasswordResetTokenRepository } from "../repositories/password-reset-token.repository.js";
 import type { EmailService } from "./email.service.js";
+import { hashPassword } from "../utils/password.js";
+import { AppError } from "../errors/app-error.js";
 
 const RESET_TOKEN_LIFETIME_MS = 15 * 60 * 1000;
 const RESET_TOKEN_LIFETIME_MINUTES = 15;
@@ -55,6 +57,25 @@ export class PasswordResetService {
       });
     } catch {
       // Keep the public response indistinguishable when SMTP delivery fails.
+    }
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    const tokenHash = createHash("sha256")
+      .update(token)
+      .digest("hex");
+    const passwordHash = await hashPassword(password);
+    const reset = await this.tokenRepository.resetPasswordWithToken(
+      tokenHash,
+      passwordHash
+    );
+
+    if (!reset) {
+      throw new AppError(
+        400,
+        "INVALID_RESET_TOKEN",
+        "Reset token is invalid or expired"
+      );
     }
   }
 }

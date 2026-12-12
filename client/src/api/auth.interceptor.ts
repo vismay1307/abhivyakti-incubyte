@@ -28,6 +28,8 @@ export function attachAuthInterceptor(
   const publicAuthPaths = new Set([
     `${basePath}/auth/login`,
     `${basePath}/auth/register`,
+    `${basePath}/auth/forgot-password`,
+    `${basePath}/auth/reset-password`,
   ]);
 
   function isProtectedApiRequest(

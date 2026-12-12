@@ -59,8 +59,19 @@ export const forgotPasswordSchema = z
   })
   .strict();
 
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(1).max(256),
+    password: registerSchema.shape.password,
+  })
+  .strict();
+
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export type ForgotPasswordInput = z.infer<
   typeof forgotPasswordSchema
+>;
+
+export type ResetPasswordInput = z.infer<
+  typeof resetPasswordSchema
 >;

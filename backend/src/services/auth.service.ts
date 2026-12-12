@@ -122,6 +122,7 @@ export class AuthService {
   const token = generateToken({
     userId: user.id,
     role: user.role,
+    sessionVersion: user.session_version,
   });
 
   // Return token and safe user information

@@ -17,6 +17,7 @@ describe("Environment Variable Validation", () => {
   SMTP_USER: "mailer@example.com",
   SMTP_PASS: "smtp-test-password",
   SMTP_FROM: "Abhivyakti <no-reply@example.com>",
+  OTP_SECRET: "test-otp-hmac-secret-at-least-32-bytes-long",
 };
 
   // 1. Valid Environment Configuration
@@ -30,6 +31,22 @@ describe("Environment Variable Validation", () => {
         SMTP_PORT: 587,
         SMTP_SECURE: false,
       });
+    });
+  });
+
+  describe("OTP_SECRET", () => {
+    it("accepts a dedicated OTP HMAC secret", () => {
+      expect(validateEnv(validEnv).OTP_SECRET).toBe(validEnv.OTP_SECRET);
+    });
+
+    it("requires OTP_SECRET", () => {
+      expect(() => validateEnv({ ...validEnv, OTP_SECRET: undefined }))
+        .toThrow(/OTP_SECRET/);
+    });
+
+    it("rejects secrets shorter than 32 characters", () => {
+      expect(() => validateEnv({ ...validEnv, OTP_SECRET: "too-short" }))
+        .toThrow(/OTP_SECRET/);
     });
   });
 
