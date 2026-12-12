@@ -6,7 +6,10 @@ import {
 } from "vitest";
 
 import { http, HttpResponse } from "msw";
-
+import {
+  corsHeaders,
+  mockCorsPreflight,
+} from "../../mocks/cors";
 import { server } from "../../mocks/server";
 
 import { env } from "../../../src/config/env";
@@ -235,44 +238,53 @@ describe("Session Expiration", () => {
     }
   });
 
-  it("should ignore a 401 response from an external origin", async () => {
-    saveToken("valid-token");
+ it("should ignore a 401 response from an external origin", async () => {
+  saveToken("valid-token");
 
-    const listener = vi.fn();
+  const listener = vi.fn();
 
-    const unsubscribe =
-      subscribeToSessionExpiration(listener);
+  const unsubscribe =
+    subscribeToSessionExpiration(listener);
 
-    try {
-      server.use(
-        http.get(
-          "https://external.example.com/resource",
-          () =>
-            HttpResponse.json(
-              { success: false },
-              { status: 401 }
-            )
-        )
-      );
+  try {
+    server.use(
+      mockCorsPreflight(
+        "https://external.example.com/resource"
+      ),
 
-      await expect(
-        apiClient.get(
-          "https://external.example.com/resource",
-          {
-            headers: {
-              Authorization: "Bearer valid-token",
-            },
-          }
-        )
-      ).rejects.toMatchObject({
-        response: { status: 401 },
-      });
+      http.get(
+        "https://external.example.com/resource",
+        () =>
+          HttpResponse.json(
+            { success: false },
+            {
+              status: 401,
+              headers: corsHeaders,
+            }
+          )
+      )
+    );
 
-      expect(getToken()).toBe("valid-token");
+    await expect(
+      apiClient.get(
+        "https://external.example.com/resource",
+        {
+          headers: {
+            Authorization: "Bearer valid-token",
+          },
+        }
+      )
+    ).rejects.toMatchObject({
+      response: {
+        status: 401,
+      },
+    });
 
-      expect(listener).not.toHaveBeenCalled();
-    } finally {
-      unsubscribe();
-    }
-  });
+    expect(getToken()).toBe("valid-token");
+
+    expect(listener).not.toHaveBeenCalled();
+  } finally {
+    unsubscribe();
+  }
+});
 });

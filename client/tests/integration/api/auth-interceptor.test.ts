@@ -6,6 +6,11 @@ import { server } from "../../mocks/server";
 
 import { apiClient } from "../../../src/api/client";
 
+import {
+  corsHeaders,
+  mockCorsPreflight,
+} from "../../mocks/cors";
+
 import { env } from "../../../src/config/env";
 
 import {
@@ -14,6 +19,9 @@ import {
 } from "../../../src/utils/token-storage";
 
 const BASE_URL = env.VITE_API_URL;
+
+const EXTERNAL_URL =
+  "https://external.example.com/resource";
 
 describe("Axios Authentication Interceptor", () => {
   it("should attach the stored Bearer token", async () => {
@@ -166,45 +174,80 @@ describe("Axios Authentication Interceptor", () => {
     saveToken("secret-token");
 
     server.use(
-      http.get(
-        "https://external.example.com/resource",
-        ({ request }) => {
-          expect(
-            request.headers.get("Authorization")
-          ).toBeNull();
+      // Handle cross-origin OPTIONS requests.
+      mockCorsPreflight(EXTERNAL_URL),
 
-          return HttpResponse.json({
-            success: true,
-          });
+      http.get(
+        EXTERNAL_URL,
+        ({ request }) => {
+          return HttpResponse.json(
+            {
+              success: true,
+              authorization:
+                request.headers.get("Authorization"),
+            },
+            {
+              headers: corsHeaders,
+            }
+          );
         }
       )
     );
 
-    await apiClient.get(
-      "https://external.example.com/resource"
+    const response = await apiClient.get(
+      EXTERNAL_URL
     );
+
+    // Ensure the external request succeeded.
+    expect(response.status).toBe(200);
+
+    expect(response.data.success).toBe(true);
+
+    // Ensure the stored JWT was not leaked.
+    expect(
+      response.data.authorization
+    ).toBeNull();
   });
 
   it("should not attach stored tokens when baseURL is overridden", async () => {
     saveToken("secret-token");
 
     server.use(
-      http.get(
-        "https://external.example.com/resource",
-        ({ request }) => {
-          expect(
-            request.headers.get("Authorization")
-          ).toBeNull();
+      // Handle cross-origin OPTIONS requests.
+      mockCorsPreflight(EXTERNAL_URL),
 
-          return HttpResponse.json({
-            success: true,
-          });
+      http.get(
+        EXTERNAL_URL,
+        ({ request }) => {
+          return HttpResponse.json(
+            {
+              success: true,
+              authorization:
+                request.headers.get("Authorization"),
+            },
+            {
+              headers: corsHeaders,
+            }
+          );
         }
       )
     );
 
-    await apiClient.get("/resource", {
-      baseURL: "https://external.example.com",
-    });
+    const response = await apiClient.get(
+      "/resource",
+      {
+        baseURL: "https://external.example.com",
+      }
+    );
+
+    // Ensure the external request succeeded.
+    expect(response.status).toBe(200);
+
+    expect(response.data.success).toBe(true);
+
+    // Ensure overriding baseURL does not leak JWT.
+    expect(
+      response.data.authorization
+    ).toBeNull();
   });
 });
