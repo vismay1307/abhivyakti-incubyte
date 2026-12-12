@@ -25,7 +25,7 @@ import {
 import {
   useEvents,
   useSearchEvents,
-} from "../../../src/hooks/useEvents";
+} from "../../../src/hooks/useEvents.ts";
 
 import {
   eventQueryKeys,

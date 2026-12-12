@@ -14,7 +14,7 @@ import userEvent from "@testing-library/user-event";
 
 import {
   EventCard,
-} from "../../../src/components/events/EventCard";
+} from "../../../src/components/events/EventCard.tsx";
 
 import {
   eventFixture,
