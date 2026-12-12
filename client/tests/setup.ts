@@ -5,7 +5,6 @@ import { cleanup } from "@testing-library/react";
 import {
   beforeAll,
   afterEach,
-  afterAll,
 } from "vitest";
 
 import { server } from "./mocks/server";
@@ -25,15 +24,10 @@ afterEach(() => {
   localStorage.clear();
 
   sessionStorage.clear();
+
   document.documentElement.classList.remove("dark");
 
-document.documentElement.style.removeProperty(
-  "color-scheme"
-);
-});
-
-// Stop intercepting requests
-// after the test suite completes.
-afterAll(() => {
-  server.close();
+  document.documentElement.style.removeProperty(
+    "color-scheme"
+  );
 });

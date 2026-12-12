@@ -1,11 +1,15 @@
-import axios, { type AxiosInstance } from "axios";
+import axios, {
+  type AxiosInstance,
+} from "axios";
 
 import { env } from "../config/env";
+
+import { attachAuthInterceptor } from "./auth.interceptor";
 
 export function createApiClient(
   baseURL: string
 ): AxiosInstance {
-  return axios.create({
+  const client = axios.create({
     baseURL,
 
     timeout: 10000,
@@ -19,6 +23,10 @@ export function createApiClient(
       },
     },
   });
+
+  attachAuthInterceptor(client, baseURL);
+
+  return client;
 }
 
 export const apiClient = createApiClient(

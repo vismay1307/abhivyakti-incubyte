@@ -1,32 +1,79 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   render,
   screen,
 } from "@testing-library/react";
-import { AppProviders } from "../../../src/providers/AppProviders";
+
 import userEvent from "@testing-library/user-event";
 
 import { MemoryRouter } from "react-router-dom";
 
 import { AppRoutes } from "../../../src/routes/AppRoutes";
 
-function renderRoute(path: string) {
+import { AppProviders } from "../../../src/providers/AppProviders";
+
+import {
+  AuthContext,
+  type AuthContextValue,
+} from "../../../src/context/AuthContext";
+
+type TestRole =
+  | "guest"
+  | "customer"
+  | "admin";
+
+function renderRoute(
+  path: string,
+  role: TestRole = "customer"
+) {
+  const auth: AuthContextValue = {
+    user:
+      role === "guest"
+        ? null
+        : {
+            id: "test-user",
+            role,
+          },
+
+    status:
+      role === "guest"
+        ? "anonymous"
+        : "authenticated",
+
+    isAuthenticated: role !== "guest",
+
+    isLoading: false,
+
+    login: vi.fn(),
+
+    logout: vi.fn(),
+
+    retrySession: vi.fn(),
+  };
+
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AppProviders>
-        <AppRoutes />
+        <AuthContext.Provider value={auth}>
+          <AppRoutes />
+        </AuthContext.Provider>
       </AppProviders>
     </MemoryRouter>
   );
 }
 
 describe("Application Routing", () => {
-  it("should redirect the home page to events", async () => {
+  it("should redirect authenticated users from home to events", () => {
     renderRoute("/");
 
     expect(
-      await screen.findByRole("heading", {
+      screen.getByRole("heading", {
         name: "Events",
       })
     ).toBeInTheDocument();
@@ -42,27 +89,27 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
-  it("should render the login page", () => {
-    renderRoute("/login");
+  it("should render the login page for guests", () => {
+    renderRoute("/login", "guest");
+
+    expect(
+     screen.getByRole("heading", {
+  name: "Welcome back",
+})
+    ).toBeInTheDocument();
+  });
+
+  it("should render the registration page for guests", () => {
+    renderRoute("/register", "guest");
 
     expect(
       screen.getByRole("heading", {
-        name: "Login",
+        name: "Create your account",
       })
     ).toBeInTheDocument();
   });
 
-  it("should render the registration page", () => {
-    renderRoute("/register");
-
-    expect(
-      screen.getByRole("heading", {
-        name: "Register",
-      })
-    ).toBeInTheDocument();
-  });
-
-  it("should render the booking history page", () => {
+  it("should render the my bookings page", () => {
     renderRoute("/my-bookings");
 
     expect(
@@ -73,7 +120,7 @@ describe("Application Routing", () => {
   });
 
   it("should render the admin dashboard", () => {
-    renderRoute("/admin");
+    renderRoute("/admin", "admin");
 
     expect(
       screen.getByRole("heading", {
@@ -82,8 +129,8 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
-  it("should render the admin events page", () => {
-    renderRoute("/admin/events");
+  it("should render the manage events page", () => {
+    renderRoute("/admin/events", "admin");
 
     expect(
       screen.getByRole("heading", {
@@ -93,7 +140,7 @@ describe("Application Routing", () => {
   });
 
   it("should render the create event page", () => {
-    renderRoute("/admin/events/create");
+    renderRoute("/admin/events/create", "admin");
 
     expect(
       screen.getByRole("heading", {
@@ -103,7 +150,10 @@ describe("Application Routing", () => {
   });
 
   it("should render the edit event page", () => {
-    renderRoute("/admin/events/event-123/edit");
+    renderRoute(
+      "/admin/events/event-123/edit",
+      "admin"
+    );
 
     expect(
       screen.getByRole("heading", {
@@ -112,8 +162,8 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
-  it("should render a not found page for unknown routes", () => {
-    renderRoute("/unknown-page");
+  it("should render the not found page", () => {
+    renderRoute("/unknown");
 
     expect(
       screen.getByRole("heading", {
@@ -122,7 +172,7 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
-  it("should display main navigation links", () => {
+  it("should display the main navigation", () => {
     renderRoute("/events");
 
     expect(
@@ -135,10 +185,13 @@ describe("Application Routing", () => {
       screen.getByRole("link", {
         name: "My Bookings",
       })
-    ).toHaveAttribute("href", "/my-bookings");
+    ).toHaveAttribute(
+      "href",
+      "/my-bookings"
+    );
   });
 
-  it("should navigate between events and bookings", async () => {
+  it("should navigate to my bookings", async () => {
     const user = userEvent.setup();
 
     renderRoute("/events");
@@ -150,7 +203,7 @@ describe("Application Routing", () => {
     );
 
     expect(
-      await screen.findByRole("heading", {
+      screen.getByRole("heading", {
         name: "My Bookings",
       })
     ).toBeInTheDocument();
@@ -159,7 +212,7 @@ describe("Application Routing", () => {
   it("should navigate back to events from the not found page", async () => {
     const user = userEvent.setup();
 
-    renderRoute("/unknown-page");
+    renderRoute("/unknown");
 
     await user.click(
       screen.getByRole("link", {
@@ -168,8 +221,61 @@ describe("Application Routing", () => {
     );
 
     expect(
-      await screen.findByRole("heading", {
+      screen.getByRole("heading", {
         name: "Events",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should redirect guests from protected pages to login", () => {
+    renderRoute("/events", "guest");
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Welcome back",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should deny customers access to admin pages", () => {
+    renderRoute("/admin", "customer");
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Access Denied",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should deny customers access to admin creation routes", () => {
+    renderRoute(
+      "/admin/events/create",
+      "customer"
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Access Denied",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should redirect authenticated customers away from login", () => {
+    renderRoute("/login", "customer");
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Events",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should redirect authenticated admins away from login", () => {
+    renderRoute("/login", "admin");
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Admin Dashboard",
       })
     ).toBeInTheDocument();
   });
