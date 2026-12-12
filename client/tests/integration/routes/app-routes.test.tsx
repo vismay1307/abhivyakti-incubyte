@@ -93,9 +93,9 @@ describe("Application Routing", () => {
     renderRoute("/login", "guest");
 
     expect(
-      screen.getByRole("heading", {
-        name: "Login",
-      })
+     screen.getByRole("heading", {
+  name: "Welcome back",
+})
     ).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("Application Routing", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Register",
+        name: "Create your account",
       })
     ).toBeInTheDocument();
   });
