@@ -10,6 +10,9 @@ import { UserRepository } from "./repositories/user.repository.js";
 import { AuthService } from "./services/auth.service.js";
 import { AuthController } from "./controllers/auth.controllers.js";
 import { createAuthRouter } from "./routes/auth.routes.js";
+import { PasswordResetTokenRepository } from "./repositories/password-reset-token.repository.js";
+import { PasswordResetService } from "./services/password-reset.service.js";
+import { EmailService } from "./services/email.service.js";
 
 // Event Management
 import { EventRepository } from "./repositories/event.repository.js";
@@ -77,8 +80,16 @@ export const createApp = (
       userRepository
     );
 
+    const passwordResetService = new PasswordResetService(
+      userRepository,
+      new PasswordResetTokenRepository(db),
+      new EmailService(),
+      clientUrl
+    );
+
     const authController = new AuthController(
-      authService
+      authService,
+      passwordResetService
     );
 
     app.use(

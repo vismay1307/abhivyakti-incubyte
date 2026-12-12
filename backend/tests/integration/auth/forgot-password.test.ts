@@ -16,9 +16,9 @@ const { sendPasswordResetEmailMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../src/services/email.service.js", () => ({
-  EmailService: vi.fn().mockImplementation(() => ({
-    sendPasswordResetEmail: sendPasswordResetEmailMock,
-  })),
+  EmailService: class {
+    sendPasswordResetEmail = sendPasswordResetEmailMock;
+  },
 }));
 
 import { createApp } from "../../../src/app.js";
@@ -157,10 +157,10 @@ describe("POST /api/auth/forgot-password", () => {
       createHash("sha256").update(rawToken!).digest("hex")
     );
     expect(storedToken?.token_hash).not.toContain(rawToken!);
-    expect(storedToken?.expires_at.getTime() - storedToken?.created_at.getTime())
-      .toBeGreaterThanOrEqual(14 * 60 * 1000);
-    expect(storedToken?.expires_at.getTime() - storedToken?.created_at.getTime())
-      .toBeLessThanOrEqual(16 * 60 * 1000);
+    if (!storedToken) throw new Error("Reset token was not stored");
+    const lifetimeMs = storedToken.expires_at.getTime() - storedToken.created_at.getTime();
+    expect(lifetimeMs).toBeGreaterThanOrEqual(14 * 60 * 1000);
+    expect(lifetimeMs).toBeLessThanOrEqual(16 * 60 * 1000);
   });
 
   it("invalidates earlier reset tokens when issuing a new link", async () => {

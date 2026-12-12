@@ -5,6 +5,7 @@ import type {
 } from "../controllers/auth.controllers.js";
 
 import { authenticate } from "../middleware/auth.middleware.js";
+import { createForgotPasswordRateLimit } from "../middleware/forgot-password-rate-limit.js";
 
 export const createAuthRouter = (
   authController: AuthController
@@ -15,6 +16,12 @@ export const createAuthRouter = (
   router.post("/register", authController.register);
 
   router.post("/login", authController.login);
+
+  router.post(
+    "/forgot-password",
+    createForgotPasswordRateLimit(),
+    authController.forgotPassword
+  );
 
   // Protected route
   router.get(

@@ -7,15 +7,20 @@ import { AppError } from "../errors/app-error.js";
 import type {
   AuthService,
 } from "../services/auth.service.js";
+import type {
+  PasswordResetService,
+} from "../services/password-reset.service.js";
 
 import {
   registerSchema,
   loginSchema,
+  forgotPasswordSchema,
 } from "../validators/auth.validators.js";
 
 export class AuthController {
   constructor(
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService
   ) {}
 
   register = async (
@@ -58,6 +63,23 @@ export class AuthController {
       success: true,
       message: "Login successful",
       data: result,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+forgotPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const input = forgotPasswordSchema.parse(req.body);
+    await this.passwordResetService.requestReset(input.email);
+
+    res.status(200).json({
+      success: true,
+      message: "If an account exists for that email, password reset instructions have been sent.",
     });
   } catch (error: unknown) {
     next(error);
