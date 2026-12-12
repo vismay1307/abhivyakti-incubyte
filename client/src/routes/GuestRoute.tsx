@@ -1,6 +1,7 @@
 import {
   Navigate,
   Outlet,
+  useLocation,
 } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
@@ -9,7 +10,11 @@ import { AuthLoading } from "../components/auth/AuthLoading";
 
 import { AuthSessionError } from "../components/auth/AuthSessionError";
 
+import { getLoginRedirect } from "../utils/auth-redirect";
+
 export function GuestRoute() {
+  const location = useLocation();
+
   const {
     user,
     status,
@@ -24,14 +29,13 @@ export function GuestRoute() {
     return <AuthSessionError />;
   }
 
-  if (isAuthenticated) {
+  if (isAuthenticated && user) {
     return (
       <Navigate
-        to={
-          user?.role === "admin"
-            ? "/admin"
-            : "/events"
-        }
+        to={getLoginRedirect(
+          location.state,
+          user.role
+        )}
         replace
       />
     );
