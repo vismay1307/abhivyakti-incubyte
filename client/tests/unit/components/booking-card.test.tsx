@@ -12,7 +12,7 @@ import {
 
 import userEvent from "@testing-library/user-event";
 
-import { BookingCard } from "../../../src/components/bookings/BookingCard";
+import { BookingCard } from "../../../src/components/bookings/BookingCard.tsx";
 
 import { bookingHistoryFixture } from "../../mocks/booking.fixture";
 

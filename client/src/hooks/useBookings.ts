@@ -4,11 +4,16 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import type {
+  QueryClient,
+} from "@tanstack/react-query";
+
 import {
   bookEvent,
   getMyBookings,
   cancelBooking,
 } from "../api/bookings.api";
+
 import { eventQueryKeys } from "../api/event-query-keys";
 
 import { bookingQueryKeys } from "../api/booking-query-keys";
@@ -18,6 +23,26 @@ import { getHttpStatus } from "../utils/api-error";
 interface BookEventInput {
   eventId: string;
   tickets: number;
+}
+
+async function refreshBookingAndEventData(
+  queryClient: QueryClient
+) {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: eventQueryKeys.all,
+    }),
+
+    queryClient.invalidateQueries({
+      queryKey: bookingQueryKeys.all,
+    }),
+  ]);
+}
+
+function isUnknownOutcome(
+  status: number | undefined
+) {
+  return status === undefined || status >= 500;
 }
 
 export function useBookEvent() {
@@ -32,20 +57,19 @@ export function useBookEvent() {
 
     retry: false,
 
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: eventQueryKeys.all,
-        }),
-
-        queryClient.invalidateQueries({
-          queryKey: bookingQueryKeys.all,
-        }),
-      ]);
-    },
+    onSuccess: () =>
+      refreshBookingAndEventData(queryClient),
 
     onError: async (error) => {
       const status = getHttpStatus(error);
+
+      if (isUnknownOutcome(status)) {
+        await refreshBookingAndEventData(
+          queryClient
+        );
+
+        return;
+      }
 
       if (
         status === 400 ||
@@ -72,6 +96,7 @@ export function useMyBookings(
     enabled: Boolean(userId),
   });
 }
+
 export function useCancelBooking() {
   const queryClient = useQueryClient();
 
@@ -81,39 +106,22 @@ export function useCancelBooking() {
 
     retry: false,
 
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: bookingQueryKeys.all,
-        }),
-
-        queryClient.invalidateQueries({
-          queryKey: eventQueryKeys.all,
-        }),
-      ]);
-    },
+    onSuccess: () =>
+      refreshBookingAndEventData(queryClient),
 
     onError: async (error) => {
       const status = getHttpStatus(error);
 
-      const shouldRefresh =
-        status === undefined ||
-        status >= 500 ||
+      if (
+        isUnknownOutcome(status) ||
         status === 400 ||
         status === 403 ||
         status === 404 ||
-        status === 409;
-
-      if (shouldRefresh) {
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: bookingQueryKeys.all,
-          }),
-
-          queryClient.invalidateQueries({
-            queryKey: eventQueryKeys.all,
-          }),
-        ]);
+        status === 409
+      ) {
+        await refreshBookingAndEventData(
+          queryClient
+        );
       }
     },
   });

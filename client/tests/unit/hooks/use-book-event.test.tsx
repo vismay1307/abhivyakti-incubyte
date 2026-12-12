@@ -205,4 +205,58 @@ describe("useBookEvent", () => {
       queryKey: eventQueryKeys.all,
     });
   });
+it.each([
+  new Error("Network unavailable"),
+  { response: { status: 500 } },
+  { response: { status: 503 } },
+])(
+  "should refresh booking history after an uncertain booking outcome",
+  async (error) => {
+    vi.mocked(bookEvent).mockRejectedValueOnce(error);
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+        mutations: {
+          retry: false,
+        },
+      },
+    });
+
+    const invalidateSpy = vi.spyOn(
+      queryClient,
+      "invalidateQueries"
+    );
+
+    const { result } = renderHook(
+      () => useBookEvent(),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        ),
+      }
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          eventId: "event-123",
+          tickets: 2,
+        })
+      ).rejects.toBeDefined();
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: bookingQueryKeys.all,
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: eventQueryKeys.all,
+    });
+  }
+);
 });

@@ -4,7 +4,7 @@ import {
   it,
 } from "vitest";
 
-import { getCancellationEligibility } from "../../../src/utils/booking-availability";
+import { getCancellationEligibility } from "../../../src/utils/booking-availability.ts";
 
 import { bookingHistoryFixture } from "../../mocks/booking.fixture";
 
