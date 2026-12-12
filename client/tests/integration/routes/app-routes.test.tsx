@@ -232,7 +232,7 @@ describe("Application Routing", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Login",
+        name: "Welcome back",
       })
     ).toBeInTheDocument();
   });
