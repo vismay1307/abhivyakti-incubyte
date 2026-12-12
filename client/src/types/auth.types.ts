@@ -44,3 +44,16 @@ export interface AuthMeResponse {
   success: true;
   data: AuthClaims;
 }
+
+export interface AuthUser {
+  id: string;
+  role: UserRole;
+  name?: string;
+  email?: string;
+}
+
+export type AuthStatus =
+  | "checking"
+  | "authenticated"
+  | "anonymous"
+  | "error";
