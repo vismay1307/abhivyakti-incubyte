@@ -7,9 +7,7 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { AuthContext } from "../context/AuthContext";
 
@@ -53,6 +51,7 @@ export function AuthProvider({
 
   const sessionVersion = useRef(0);
 
+  // Logout and clear private cached data.
   const logout = useCallback(() => {
     sessionVersion.current += 1;
 
@@ -61,8 +60,6 @@ export function AuthProvider({
 
       setStatus("anonymous");
     } catch (error) {
-      // Do not claim successful logout if
-      // the persisted token could not be removed.
       setStatus("error");
 
       throw error;
@@ -73,12 +70,70 @@ export function AuthProvider({
     }
   }, [queryClient]);
 
-  const verifySession = useCallback(async () => {
-    const version = ++sessionVersion.current;
+  // Verify a specific token with the backend.
+  const verifySession = useCallback(
+    async (token: string) => {
+      const version = ++sessionVersion.current;
 
+      try {
+        const claims = await getCurrentUser(token);
+
+        // Ignore outdated verification responses.
+        if (version !== sessionVersion.current) {
+          return;
+        }
+
+        setUser({
+          id: claims.userId,
+          role: claims.role,
+        });
+
+        setStatus("authenticated");
+      } catch (error) {
+        if (version !== sessionVersion.current) {
+          return;
+        }
+
+        if (getHttpStatus(error) === 401) {
+          try {
+            logout();
+          } catch {
+            // Logout already sets the error state.
+          }
+
+          return;
+        }
+
+        // Preserve token during temporary failures.
+        setUser(null);
+
+        setStatus("error");
+      }
+    },
+    [logout]
+  );
+
+  // Verify the existing session on application mount.
+  useEffect(() => {
+    const token = getToken();
+
+    if (token) {
+      void verifySession(token);
+    }
+
+    return () => {
+      // Invalidate pending authentication operations.
+      sessionVersion.current += 1;
+    };
+  }, [verifySession]);
+
+  // Manually retry session verification.
+  const retrySession = useCallback(async () => {
     const token = getToken();
 
     if (!token) {
+      sessionVersion.current += 1;
+
       setUser(null);
 
       setStatus("anonymous");
@@ -86,67 +141,29 @@ export function AuthProvider({
       return;
     }
 
-    setStatus("checking");
-
     setUser(null);
 
-    try {
-      const claims = await getCurrentUser(token);
+    setStatus("checking");
 
-      // Ignore outdated verification results.
-      if (version !== sessionVersion.current) {
-        return;
-      }
-
-      setUser({
-        id: claims.userId,
-        role: claims.role,
-      });
-
-      setStatus("authenticated");
-    } catch (error) {
-      if (version !== sessionVersion.current) {
-        return;
-      }
-
-      if (getHttpStatus(error) === 401) {
-        try {
-          logout();
-        } catch {
-          // Logout already sets the error state.
-        }
-
-        return;
-      }
-
-      // Preserve the token on temporary failures.
-      setUser(null);
-
-      setStatus("error");
-    }
-  }, [logout]);
-
-  useEffect(() => {
-    void verifySession();
-
-    return () => {
-      // Invalidate pending operations on cleanup.
-      sessionVersion.current += 1;
-    };
+    await verifySession(token);
   }, [verifySession]);
 
+  // Authenticate using the login API.
   const login = useCallback(
     async (credentials: LoginRequest) => {
       const version = ++sessionVersion.current;
 
       const result = await loginUser(credentials);
 
+      // Ignore outdated login responses.
       if (version !== sessionVersion.current) {
         return;
       }
 
+      // Persist token before authenticating.
       saveToken(result.token);
 
+      // Remove cached data from previous sessions.
       queryClient.clear();
 
       setUser(result.user);
@@ -172,14 +189,14 @@ export function AuthProvider({
 
       logout,
 
-      retrySession: verifySession,
+      retrySession,
     }),
     [
       user,
       status,
       login,
       logout,
-      verifySession,
+      retrySession,
     ]
   );
 
