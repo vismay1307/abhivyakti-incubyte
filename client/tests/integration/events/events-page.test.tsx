@@ -275,4 +275,51 @@ describe("Events Dashboard", () => {
       })
     ).toBeDisabled();
   });
+  it("should preserve loaded events when a background refresh fails", async () => {
+  const user = userEvent.setup();
+
+  let requestCount = 0;
+
+  server.use(
+    http.get(`${BASE_URL}/events`, () => {
+      requestCount += 1;
+
+      if (requestCount > 1) {
+        return HttpResponse.json(
+          { success: false },
+          { status: 500 }
+        );
+      }
+
+      return HttpResponse.json({
+        success: true,
+        data: [eventFixture],
+      });
+    })
+  );
+
+  renderPage();
+
+  await screen.findByRole("heading", {
+    name: "Music Festival",
+  });
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Refresh events",
+    })
+  );
+
+  expect(
+    await screen.findByRole("alert")
+  ).toHaveTextContent(
+    "Unable to refresh events"
+  );
+
+  expect(
+    screen.getByRole("heading", {
+      name: "Music Festival",
+    })
+  ).toBeInTheDocument();
+});
 });
