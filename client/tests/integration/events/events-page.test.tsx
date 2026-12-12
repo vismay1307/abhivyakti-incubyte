@@ -322,4 +322,64 @@ describe("Events Dashboard", () => {
     })
   ).toBeInTheDocument();
 });
+it("should open the booking dialog for an available event", async () => {
+  const user = userEvent.setup();
+
+  server.use(
+    http.get(`${BASE_URL}/events`, () =>
+      HttpResponse.json({
+        success: true,
+        data: [eventFixture],
+      })
+    )
+  );
+
+  renderPage();
+
+  const button = await screen.findByRole(
+    "button",
+    {
+      name: "Book Tickets",
+    }
+  );
+
+  expect(button).toBeEnabled();
+
+  await user.click(button);
+
+  expect(
+    screen.getByRole("dialog")
+  ).toBeInTheDocument();
+});
+
+it("should close the booking dialog when cancelled", async () => {
+  const user = userEvent.setup();
+
+  server.use(
+    http.get(`${BASE_URL}/events`, () =>
+      HttpResponse.json({
+        success: true,
+        data: [eventFixture],
+      })
+    )
+  );
+
+  renderPage();
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Book Tickets",
+    })
+  );
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Cancel",
+    })
+  );
+
+  expect(
+    screen.queryByRole("dialog")
+  ).not.toBeInTheDocument();
+});
 });
