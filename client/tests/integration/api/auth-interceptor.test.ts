@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+
+import { http, HttpResponse } from "msw";
+
+import { server } from "../../mocks/server";
+
+import { apiClient } from "../../../src/api/client";
+
+import { env } from "../../../src/config/env";
+
+import {
+  saveToken,
+  removeToken,
+} from "../../../src/utils/token-storage";
+
+const BASE_URL = env.VITE_API_URL;
+
+describe("Axios Authentication Interceptor", () => {
+  it("should attach the stored Bearer token", async () => {
+    saveToken("mock-token");
+
+    server.use(
+      http.get(
+        `${BASE_URL}/events`,
+        ({ request }) => {
+          expect(
+            request.headers.get("Authorization")
+          ).toBe("Bearer mock-token");
+
+          return HttpResponse.json({
+            success: true,
+            data: [],
+          });
+        }
+      )
+    );
+
+    await apiClient.get("/events");
+  });
+
+  it("should not attach a token when none exists", async () => {
+    server.use(
+      http.get(
+        `${BASE_URL}/events`,
+        ({ request }) => {
+          expect(
+            request.headers.get("Authorization")
+          ).toBeNull();
+
+          return HttpResponse.json({
+            success: true,
+            data: [],
+          });
+        }
+      )
+    );
+
+    await apiClient.get("/events");
+  });
+
+  it("should read the latest token for every request", async () => {
+    saveToken("old-token");
+
+    server.use(
+      http.get(
+        `${BASE_URL}/events`,
+        ({ request }) =>
+          HttpResponse.json({
+            authorization:
+              request.headers.get("Authorization"),
+          })
+      )
+    );
+
+    const first = await apiClient.get("/events");
+
+    expect(first.data.authorization).toBe(
+      "Bearer old-token"
+    );
+
+    saveToken("new-token");
+
+    const second = await apiClient.get("/events");
+
+    expect(second.data.authorization).toBe(
+      "Bearer new-token"
+    );
+  });
+
+  it("should stop attaching tokens after logout", async () => {
+    saveToken("mock-token");
+
+    removeToken();
+
+    server.use(
+      http.get(
+        `${BASE_URL}/events`,
+        ({ request }) => {
+          expect(
+            request.headers.get("Authorization")
+          ).toBeNull();
+
+          return HttpResponse.json({
+            success: true,
+          });
+        }
+      )
+    );
+
+    await apiClient.get("/events");
+  });
+
+  it.each(["login", "register"])(
+    "should not attach stored tokens to the %s endpoint",
+    async (endpoint) => {
+      saveToken("mock-token");
+
+      server.use(
+        http.post(
+          `${BASE_URL}/auth/${endpoint}`,
+          ({ request }) => {
+            expect(
+              request.headers.get("Authorization")
+            ).toBeNull();
+
+            return HttpResponse.json({
+              success: true,
+            });
+          }
+        )
+      );
+
+      await apiClient.post(
+        `/auth/${endpoint}`,
+        {}
+      );
+    }
+  );
+
+  it("should preserve an explicit Authorization header", async () => {
+    saveToken("stored-token");
+
+    server.use(
+      http.get(
+        `${BASE_URL}/auth/me`,
+        ({ request }) => {
+          expect(
+            request.headers.get("Authorization")
+          ).toBe("Bearer explicit-token");
+
+          return HttpResponse.json({
+            success: true,
+          });
+        }
+      )
+    );
+
+    await apiClient.get("/auth/me", {
+      headers: {
+        Authorization: "Bearer explicit-token",
+      },
+    });
+  });
+
+  it("should not leak stored tokens to external origins", async () => {
+    saveToken("secret-token");
+
+    server.use(
+      http.get(
+        "https://external.example.com/resource",
+        ({ request }) => {
+          expect(
+            request.headers.get("Authorization")
+          ).toBeNull();
+
+          return HttpResponse.json({
+            success: true,
+          });
+        }
+      )
+    );
+
+    await apiClient.get(
+      "https://external.example.com/resource"
+    );
+  });
+
+  it("should not attach stored tokens when baseURL is overridden", async () => {
+    saveToken("secret-token");
+
+    server.use(
+      http.get(
+        "https://external.example.com/resource",
+        ({ request }) => {
+          expect(
+            request.headers.get("Authorization")
+          ).toBeNull();
+
+          return HttpResponse.json({
+            success: true,
+          });
+        }
+      )
+    );
+
+    await apiClient.get("/resource", {
+      baseURL: "https://external.example.com",
+    });
+  });
+});
