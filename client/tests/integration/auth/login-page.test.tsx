@@ -151,7 +151,6 @@ async function fillLoginForm(
 function submitButton() {
   return screen.getByRole("button", {
     name: "Sign In",
-    exact: true,
   });
 }
 

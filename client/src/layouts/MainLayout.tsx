@@ -42,7 +42,7 @@ export function MainLayout() {
             className="
               order-3 flex w-full
               flex-wrap items-center gap-2
-              lg:order-none lg:w-auto
+              lg:order-0 lg:w-auto
             "
           >
             <NavLink
