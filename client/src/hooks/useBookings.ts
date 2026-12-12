@@ -7,8 +7,8 @@ import {
 import {
   bookEvent,
   getMyBookings,
+  cancelBooking,
 } from "../api/bookings.api";
-
 import { eventQueryKeys } from "../api/event-query-keys";
 
 import { bookingQueryKeys } from "../api/booking-query-keys";
@@ -70,5 +70,51 @@ export function useMyBookings(
       getMyBookings(signal),
 
     enabled: Boolean(userId),
+  });
+}
+export function useCancelBooking() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (bookingId: string) =>
+      cancelBooking(bookingId),
+
+    retry: false,
+
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: bookingQueryKeys.all,
+        }),
+
+        queryClient.invalidateQueries({
+          queryKey: eventQueryKeys.all,
+        }),
+      ]);
+    },
+
+    onError: async (error) => {
+      const status = getHttpStatus(error);
+
+      const shouldRefresh =
+        status === undefined ||
+        status >= 500 ||
+        status === 400 ||
+        status === 403 ||
+        status === 404 ||
+        status === 409;
+
+      if (shouldRefresh) {
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: bookingQueryKeys.all,
+          }),
+
+          queryClient.invalidateQueries({
+            queryKey: eventQueryKeys.all,
+          }),
+        ]);
+      }
+    },
   });
 }
