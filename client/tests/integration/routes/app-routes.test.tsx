@@ -59,6 +59,8 @@ function renderRoute(
 
     login: vi.fn(),
 
+    completeLogin: vi.fn(),
+
     logout: vi.fn(),
 
     retrySession: vi.fn(),
@@ -127,6 +129,33 @@ describe("Application Routing", () => {
     expect(
       screen.getByRole("heading", {
         name: "Create your account",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should render Forgot Password for guests", () => {
+    renderRoute("/forgot-password", "guest");
+
+    expect(
+      screen.getByRole("heading", {
+        name: /forgot your password/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should navigate from Login to Forgot Password", async () => {
+    const user = userEvent.setup();
+    renderRoute("/login", "guest");
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /forgot password/i,
+      })
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: /forgot your password/i,
       })
     ).toBeInTheDocument();
   });

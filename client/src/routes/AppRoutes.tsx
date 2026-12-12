@@ -12,6 +12,7 @@ import { AdminLayout } from "../layouts/AdminLayout";
 // Authentication pages
 import { LoginPage } from "../pages/auth/LoginPage";
 import { RegisterPage } from "../pages/auth/RegisterPage";
+import { ForgotPasswordPage } from "../pages/auth/ForgotPasswordPage";
 
 // Customer pages
 import { EventsPage } from "../pages/events/EventsPage";
@@ -57,6 +58,11 @@ export function AppRoutes() {
           <Route
             path="/register"
             element={<RegisterPage />}
+          />
+
+          <Route
+            path="/forgot-password"
+            element={<ForgotPasswordPage />}
           />
 
         </Route>

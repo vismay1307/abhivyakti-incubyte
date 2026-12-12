@@ -48,6 +48,7 @@ export const seedAdmin = async (
       full_name: validated.name,
       email: validated.email,
       password_hash: passwordHash,
+      email_verified_at: new Date(),
       role: "admin",
     })
     .onConflictDoNothing({

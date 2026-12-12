@@ -15,6 +15,7 @@ import { env } from "../../../src/config/env";
 
 import {
   saveToken,
+  getToken,
   removeToken,
 } from "../../../src/utils/token-storage";
 
@@ -118,7 +119,7 @@ describe("Axios Authentication Interceptor", () => {
     await apiClient.get("/events");
   });
 
-  it.each(["login", "register"])(
+  it.each(["login", "register", "forgot-password"])(
     "should not attach stored tokens to the %s endpoint",
     async (endpoint) => {
       saveToken("mock-token");
@@ -144,6 +145,30 @@ describe("Axios Authentication Interceptor", () => {
       );
     }
   );
+
+  it("should not expire the current session after a 401 from Forgot Password", async () => {
+    saveToken("existing-session-token");
+    server.use(
+      http.post(
+        `${BASE_URL}/auth/forgot-password`,
+        () => HttpResponse.json(
+          {
+            success: false,
+            error: { code: "UNAUTHORIZED", message: "Unauthorized" },
+          },
+          { status: 401 }
+        )
+      )
+    );
+
+    await expect(
+      apiClient.post("/auth/forgot-password", {
+        email: "customer@example.com",
+      })
+    ).rejects.toMatchObject({ response: { status: 401 } });
+
+    expect(getToken()).toBe("existing-session-token");
+  });
 
   it("should preserve an explicit Authorization header", async () => {
     saveToken("stored-token");

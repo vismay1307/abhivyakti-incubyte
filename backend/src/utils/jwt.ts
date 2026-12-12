@@ -8,15 +8,24 @@ export type TokenPayload = {
   role: "customer" | "admin";
 };
 
+export type SessionTokenPayload = TokenPayload & {
+  sessionVersion: number;
+};
+
+type TokenSigningPayload = TokenPayload & {
+  sessionVersion?: number;
+};
+
 const tokenPayloadSchema = z.object({
   userId: z.string().min(1),
   role: z.enum(["customer", "admin"]),
+  sessionVersion: z.number().int().nonnegative().optional(),
   exp: z.number().int().positive(),
 });
 
 // Generate a signed JWT
 export const generateToken = (
-  payload: TokenPayload,
+  payload: TokenSigningPayload,
   secret: string = env.JWT_SECRET,
   expiresIn: NonNullable<SignOptions["expiresIn"]> =
     env.JWT_EXPIRES_IN as NonNullable<SignOptions["expiresIn"]>
@@ -41,5 +50,21 @@ export const verifyToken = (
   return {
     userId: payload.userId,
     role: payload.role,
+  };
+};
+
+export const verifySessionToken = (
+  token: string,
+  secret: string = env.JWT_SECRET
+): SessionTokenPayload => {
+  const decoded = jwt.verify(token, secret, {
+    algorithms: ["HS256"],
+  });
+  const payload = tokenPayloadSchema.parse(decoded);
+
+  return {
+    userId: payload.userId,
+    role: payload.role,
+    sessionVersion: payload.sessionVersion ?? 0,
   };
 };

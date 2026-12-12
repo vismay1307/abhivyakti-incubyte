@@ -8,6 +8,7 @@ import {
   registerUser,
   loginUser,
   getCurrentUser,
+  requestPasswordReset,
 } from "../../../src/api/auth.api";
 
 import { env } from "../../../src/config/env";
@@ -45,8 +46,8 @@ describe("Authentication API", () => {
           return HttpResponse.json(
             {
               success: true,
-              message: "User registered successfully",
-              data: mockUser,
+              message: "Verification code sent",
+              data: { challengeId: "register-challenge", email: registerInput.email },
             },
             { status: 201 }
           );
@@ -56,7 +57,7 @@ describe("Authentication API", () => {
 
     const result = await registerUser(registerInput);
 
-    expect(result).toEqual(mockUser);
+    expect(result).toEqual({ challengeId: "register-challenge", email: registerInput.email });
   });
 
   it("should not send confirmPassword or role during registration", async () => {
@@ -77,8 +78,8 @@ describe("Authentication API", () => {
           return HttpResponse.json(
             {
               success: true,
-              message: "User registered successfully",
-              data: mockUser,
+              message: "Verification code sent",
+              data: { challengeId: "register-challenge", email: registerInput.email },
             },
             { status: 201 }
           );
@@ -116,7 +117,7 @@ describe("Authentication API", () => {
     });
   });
 
-  it("should login and return token and user", async () => {
+  it("starts login by returning a challenge without a JWT", async () => {
     server.use(
       http.post(
         `${BASE_URL}/auth/login`,
@@ -127,11 +128,8 @@ describe("Authentication API", () => {
 
           return HttpResponse.json({
             success: true,
-            message: "Login successful",
-            data: {
-              token: "mock-jwt-token",
-              user: mockUser,
-            },
+            message: "Verification code sent",
+            data: { challengeId: "login-challenge", email: loginInput.email, purpose: "login" },
           });
         }
       )
@@ -140,8 +138,9 @@ describe("Authentication API", () => {
     const result = await loginUser(loginInput);
 
     expect(result).toEqual({
-      token: "mock-jwt-token",
-      user: mockUser,
+      challengeId: "login-challenge",
+      email: loginInput.email,
+      purpose: "login",
     });
   });
 
@@ -242,5 +241,24 @@ describe("Authentication API", () => {
     ).rejects.toMatchObject({
       code: "ERR_NETWORK",
     });
+  });
+
+  it("should request a password reset with the supplied email", async () => {
+    const input = { email: "customer@example.com" };
+    server.use(
+      http.post(
+        `${BASE_URL}/auth/forgot-password`,
+        async ({ request }) => {
+          expect(await request.json()).toEqual(input);
+          return HttpResponse.json({
+            success: true,
+            message: "If an account exists, a verification code has been sent.",
+            data: { challengeId: "reset-challenge" },
+          });
+        }
+      )
+    );
+
+    await expect(requestPasswordReset(input)).resolves.toEqual({ challengeId: "reset-challenge" });
   });
 });

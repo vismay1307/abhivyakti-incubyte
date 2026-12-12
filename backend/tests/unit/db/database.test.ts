@@ -11,8 +11,15 @@ describe("Database URL Selection", () => {
     TEST_DATABASE_URL:
       "postgresql://user:password@localhost:5432/event_test_db",
     JWT_SECRET: "test-secret-key",
+    OTP_SECRET: "test-otp-hmac-secret-at-least-32-bytes-long",
     JWT_EXPIRES_IN: "7d",
     CLIENT_URL: "http://localhost:5173",
+    SMTP_HOST: "",
+    SMTP_PORT: 587,
+    SMTP_SECURE: false,
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    SMTP_FROM: "",
   };
 
   it("should select DATABASE_URL in development environment", () => {

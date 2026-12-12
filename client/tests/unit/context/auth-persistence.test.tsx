@@ -352,13 +352,9 @@ describe("Authentication Persistence", () => {
     );
 
     vi.mocked(loginUser).mockResolvedValue({
-      token: "new-token",
-      user: {
-        id: "new-user",
-        name: "New User",
-        email: "new@example.com",
-        role: "customer",
-      },
+      challengeId: "new-challenge",
+      email: "new@example.com",
+      purpose: "login",
     });
 
     const { result } = renderHook(
@@ -384,6 +380,9 @@ describe("Authentication Persistence", () => {
         email: "new@example.com",
         password: "Password123",
       });
+      result.current.completeLogin({ token: "new-token", user: {
+        id: "new-user", name: "New User", email: "new@example.com", role: "customer",
+      } });
     });
 
     // Confirm that the new login succeeded.
@@ -439,7 +438,7 @@ describe("Authentication Persistence", () => {
       { wrapper: createWrapper() }
     );
 
-    let pendingLogin!: Promise<void>;
+    let pendingLogin!: Promise<Awaited<ReturnType<typeof loginUser>>>;
 
     act(() => {
       pendingLogin = result.current.login({
@@ -454,13 +453,9 @@ describe("Authentication Persistence", () => {
 
     await act(async () => {
       resolveLogin({
-        token: "late-token",
-        user: {
-          id: "user-123",
-          name: "Test User",
-          email: "test@example.com",
-          role: "customer",
-        },
+        challengeId: "late-challenge",
+        email: "test@example.com",
+        purpose: "login",
       });
 
       await pendingLogin;

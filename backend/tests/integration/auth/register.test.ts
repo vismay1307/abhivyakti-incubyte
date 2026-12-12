@@ -5,6 +5,7 @@ import {
   beforeAll,
   beforeEach,
   afterAll,
+  vi,
 } from "vitest";
 
 import request from "supertest";
@@ -23,6 +24,9 @@ import {
 } from "../../../src/db/index.js";
 
 import { users } from "../../../src/db/schema/users.js";
+
+const { sendOtpEmailMock } = vi.hoisted(() => ({ sendOtpEmailMock: vi.fn() }));
+vi.mock("../../../src/services/email.service.js", () => ({ EmailService: class { sendOtpEmail = sendOtpEmailMock; } }));
 
 describe("POST /api/auth/register", () => {
   let app: Express;
@@ -64,11 +68,13 @@ describe("POST /api/auth/register", () => {
 
   // Clean up only registration test users
   beforeEach(async () => {
+    sendOtpEmailMock.mockReset().mockResolvedValue(undefined);
     await database.db
       .delete(users)
       .where(
         like(users.email, "register-test-%@example.com")
       );
+    app = createApp(env.CLIENT_URL, undefined, database.db);
   });
 
   // Clean test data and close database connection
@@ -96,13 +102,8 @@ describe("POST /api/auth/register", () => {
 
     expect(response.body).toEqual({
       success: true,
-      message: "User registered successfully",
-      data: {
-        id: expect.any(String),
-        name: validInput.name,
-        email: validInput.email,
-        role: "customer",
-      },
+      message: "Verification code sent",
+      data: { challengeId: expect.any(String), email: validInput.email },
     });
   });
 
@@ -121,8 +122,8 @@ describe("POST /api/auth/register", () => {
 
     expect(storedUser).toBeDefined();
     expect(storedUser?.full_name).toBe(validInput.name);
-    expect(storedUser?.id).toBe(response.body.data.id);
     expect(storedUser?.role).toBe("customer");
+    expect(storedUser?.email_verified_at).toBeNull();
   });
 
   // 3. Password hashing
@@ -188,9 +189,7 @@ describe("POST /api/auth/register", () => {
 
     expect(response.status).toBe(201);
 
-    expect(response.body.data.email).toBe(
-      validInput.email
-    );
+    expect(response.body.data.email).toBe(validInput.email);
 
     const [storedUser] = await database.db
       .select()
