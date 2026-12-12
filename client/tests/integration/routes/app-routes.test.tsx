@@ -131,6 +131,33 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
+  it("should render Forgot Password for guests", () => {
+    renderRoute("/forgot-password", "guest");
+
+    expect(
+      screen.getByRole("heading", {
+        name: /forgot your password/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should navigate from Login to Forgot Password", async () => {
+    const user = userEvent.setup();
+    renderRoute("/login", "guest");
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /forgot password/i,
+      })
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: /forgot your password/i,
+      })
+    ).toBeInTheDocument();
+  });
+
   it("should render the my bookings page", () => {
     renderRoute("/my-bookings");
 

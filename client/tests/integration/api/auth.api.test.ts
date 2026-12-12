@@ -8,6 +8,7 @@ import {
   registerUser,
   loginUser,
   getCurrentUser,
+  requestPasswordReset,
 } from "../../../src/api/auth.api";
 
 import { env } from "../../../src/config/env";
@@ -242,5 +243,23 @@ describe("Authentication API", () => {
     ).rejects.toMatchObject({
       code: "ERR_NETWORK",
     });
+  });
+
+  it("should request a password reset with the supplied email", async () => {
+    const input = { email: "customer@example.com" };
+    server.use(
+      http.post(
+        `${BASE_URL}/auth/forgot-password`,
+        async ({ request }) => {
+          expect(await request.json()).toEqual(input);
+          return HttpResponse.json({
+            success: true,
+            message: "If an account exists, reset instructions have been sent.",
+          });
+        }
+      )
+    );
+
+    await expect(requestPasswordReset(input)).resolves.toBeUndefined();
   });
 });
