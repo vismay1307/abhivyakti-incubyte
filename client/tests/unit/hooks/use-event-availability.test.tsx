@@ -13,7 +13,7 @@ import {
 
 import {
   useEventAvailability,
-} from "../../../src/hooks/useEventAvailability";
+} from "../../../src/hooks/useEventAvailability.tsx";
 
 import {
   eventFixture,

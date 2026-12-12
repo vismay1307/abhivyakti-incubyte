@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getEventAvailability,
-} from "../../../src/utils/event-availability";
+} from "../../../src/utils/event-availability.ts";
 
 import {
   eventFixture,
