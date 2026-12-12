@@ -1,7 +1,14 @@
 export const TOKEN_STORAGE_KEY =
   "abhivyakti-auth-token";
 
+// Prevent reuse of a token if its removal fails.
+let tokenBlocked = false;
+
 export function getToken(): string | null {
+  if (tokenBlocked) {
+    return null;
+  }
+
   try {
     const token = sessionStorage.getItem(
       TOKEN_STORAGE_KEY
@@ -28,10 +35,18 @@ export function saveToken(token: string): void {
     TOKEN_STORAGE_KEY,
     token
   );
+
+  // Unblock only after successful storage.
+  tokenBlocked = false;
 }
 
 export function removeToken(): void {
+  // Block immediately, even if storage removal fails.
+  tokenBlocked = true;
+
   sessionStorage.removeItem(
     TOKEN_STORAGE_KEY
   );
+
+  tokenBlocked = false;
 }

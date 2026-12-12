@@ -125,4 +125,47 @@ describe("Token Storage", () => {
       "Storage unavailable"
     );
   });
+  it("should block token retrieval after failed removal", () => {
+  saveToken("old-token");
+
+  const removeSpy = vi.spyOn(
+    Storage.prototype,
+    "removeItem"
+  ).mockImplementation(() => {
+    throw new Error("Storage unavailable");
+  });
+
+  try {
+    expect(() => removeToken()).toThrow(
+      "Storage unavailable"
+    );
+
+    expect(getToken()).toBeNull();
+  } finally {
+    removeSpy.mockRestore();
+
+    removeToken();
+  }
+});
+
+it("should allow a new session after successful token storage", () => {
+  saveToken("old-token");
+
+  const removeSpy = vi.spyOn(
+    Storage.prototype,
+    "removeItem"
+  ).mockImplementation(() => {
+    throw new Error("Storage unavailable");
+  });
+
+  try {
+    expect(() => removeToken()).toThrow();
+  } finally {
+    removeSpy.mockRestore();
+  }
+
+  saveToken("new-token");
+
+  expect(getToken()).toBe("new-token");
+});
 });

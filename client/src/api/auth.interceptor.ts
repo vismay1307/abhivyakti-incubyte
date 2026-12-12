@@ -1,6 +1,18 @@
-import type { AxiosInstance } from "axios";
+import type {
+  AxiosInstance,
+  InternalAxiosRequestConfig,
+} from "axios";
 
-import { getToken } from "../utils/token-storage";
+import { isAxiosError } from "axios";
+
+import {
+  getToken,
+  removeToken,
+} from "../utils/token-storage";
+
+import {
+  notifySessionExpiration,
+} from "../utils/session-events";
 
 export function attachAuthInterceptor(
   client: AxiosInstance,
@@ -18,37 +30,44 @@ export function attachAuthInterceptor(
     `${basePath}/auth/register`,
   ]);
 
+  function isProtectedApiRequest(
+    config: InternalAxiosRequestConfig
+  ): boolean {
+    try {
+      const requestURL = new URL(
+        client.getUri(config),
+        trustedURL
+      );
+
+      if (
+        requestURL.origin !== trustedURL.origin
+      ) {
+        return false;
+      }
+
+      const requestPath =
+        requestURL.pathname.replace(/\/+$/, "");
+
+      const isApiPath =
+        requestPath === basePath ||
+        requestPath.startsWith(`${basePath}/`);
+
+      if (!isApiPath) {
+        return false;
+      }
+
+      return !publicAuthPaths.has(requestPath);
+    } catch {
+      return false;
+    }
+  }
+
+  // REQUEST INTERCEPTOR
   client.interceptors.request.use((config) => {
-    const requestURL = new URL(
-      client.getUri(config)
-    );
-
-    // Never automatically attach stored tokens
-    // to another origin.
-    if (requestURL.origin !== trustedURL.origin) {
+    if (!isProtectedApiRequest(config)) {
       return config;
     }
 
-    const requestPath = requestURL.pathname.replace(
-      /\/+$/,
-      ""
-    );
-
-    // Restrict automatic authentication to our API.
-    if (
-      requestPath !== basePath &&
-      !requestPath.startsWith(`${basePath}/`)
-    ) {
-      return config;
-    }
-
-    // Public authentication endpoints do not need
-    // an existing authentication token.
-    if (publicAuthPaths.has(requestPath)) {
-      return config;
-    }
-
-    // Preserve explicitly supplied credentials.
     if (config.headers.has("Authorization")) {
       return config;
     }
@@ -64,4 +83,48 @@ export function attachAuthInterceptor(
 
     return config;
   });
+
+  // RESPONSE INTERCEPTOR
+  client.interceptors.response.use(
+    (response) => response,
+
+    (error: unknown) => {
+      if (
+        !isAxiosError(error) ||
+        error.response?.status !== 401 ||
+        !error.config
+      ) {
+        return Promise.reject(error);
+      }
+
+      if (!isProtectedApiRequest(error.config)) {
+        return Promise.reject(error);
+      }
+
+      const currentToken = getToken();
+
+      const requestAuthorization =
+        error.config.headers.get("Authorization");
+
+      // Ignore anonymous requests and stale sessions.
+      if (
+        !currentToken ||
+        requestAuthorization !==
+          `Bearer ${currentToken}`
+      ) {
+        return Promise.reject(error);
+      }
+
+      try {
+        removeToken();
+      } catch {
+        // Token storage blocks reuse in this instance.
+      }
+
+      notifySessionExpiration();
+
+      // Preserve the original API error.
+      return Promise.reject(error);
+    }
+  );
 }

@@ -22,6 +22,10 @@ import {
   removeToken,
 } from "../utils/token-storage";
 
+import {
+  subscribeToSessionExpiration,
+} from "../utils/session-events";
+
 import { getHttpStatus } from "../utils/api-error";
 
 import type {
@@ -51,26 +55,51 @@ export function AuthProvider({
 
   const sessionVersion = useRef(0);
 
-  // Logout and clear private cached data.
+  // Track failed logout operations.
+  const logoutFailed = useRef(false);
+
+  const clearPrivateData = useCallback(() => {
+    void queryClient.cancelQueries();
+
+    queryClient.clear();
+  }, [queryClient]);
+
   const logout = useCallback(() => {
     sessionVersion.current += 1;
 
     try {
       removeToken();
 
+      logoutFailed.current = false;
+
       setStatus("anonymous");
     } catch (error) {
+      logoutFailed.current = true;
+
       setStatus("error");
 
       throw error;
     } finally {
-      queryClient.clear();
+      clearPrivateData();
 
       setUser(null);
     }
-  }, [queryClient]);
+  }, [clearPrivateData]);
 
-  // Verify a specific token with the backend.
+  // Listen for session expiration from Axios.
+  useEffect(() => {
+    const unsubscribe =
+      subscribeToSessionExpiration(() => {
+        try {
+          logout();
+        } catch {
+          // Logout already sets the error state.
+        }
+      });
+
+    return unsubscribe;
+  }, [logout]);
+
   const verifySession = useCallback(
     async (token: string) => {
       const version = ++sessionVersion.current;
@@ -78,7 +107,6 @@ export function AuthProvider({
       try {
         const claims = await getCurrentUser(token);
 
-        // Ignore outdated verification responses.
         if (version !== sessionVersion.current) {
           return;
         }
@@ -98,13 +126,12 @@ export function AuthProvider({
           try {
             logout();
           } catch {
-            // Logout already sets the error state.
+            // Logout already handles failure.
           }
 
           return;
         }
 
-        // Preserve token during temporary failures.
         setUser(null);
 
         setStatus("error");
@@ -113,27 +140,36 @@ export function AuthProvider({
     [logout]
   );
 
-  // Verify the existing session on application mount.
   useEffect(() => {
     const token = getToken();
 
     if (token) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       void verifySession(token);
     }
 
     return () => {
-      // Invalidate pending authentication operations.
       sessionVersion.current += 1;
     };
   }, [verifySession]);
 
-  // Manually retry session verification.
   const retrySession = useCallback(async () => {
+    // A failed logout must not restore an old token.
+    if (logoutFailed.current) {
+      try {
+        logout();
+      } catch {
+        // Remain in the error state.
+      }
+
+      return;
+    }
+
     const token = getToken();
 
     if (!token) {
       sessionVersion.current += 1;
+
+      clearPrivateData();
 
       setUser(null);
 
@@ -147,31 +183,33 @@ export function AuthProvider({
     setStatus("checking");
 
     await verifySession(token);
-  }, [verifySession]);
+  }, [
+    verifySession,
+    logout,
+    clearPrivateData,
+  ]);
 
-  // Authenticate using the login API.
   const login = useCallback(
     async (credentials: LoginRequest) => {
       const version = ++sessionVersion.current;
 
       const result = await loginUser(credentials);
 
-      // Ignore outdated login responses.
       if (version !== sessionVersion.current) {
         return;
       }
 
-      // Persist token before authenticating.
       saveToken(result.token);
 
-      // Remove cached data from previous sessions.
-      queryClient.clear();
+      logoutFailed.current = false;
+
+      clearPrivateData();
 
       setUser(result.user);
 
       setStatus("authenticated");
     },
-    [queryClient]
+    [clearPrivateData]
   );
 
   const value = useMemo(
