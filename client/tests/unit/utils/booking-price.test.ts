@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateBookingTotal,
   formatBookingPrice,
-} from "../../../src/utils/booking-price";
+} from "../../../src/utils/booking-price.ts";
 
 describe("Booking Price", () => {
   it("should calculate the price of one ticket", () => {

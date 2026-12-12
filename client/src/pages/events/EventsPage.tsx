@@ -11,6 +11,15 @@ import {
 } from "../../hooks/useEvents";
 
 import {
+  BookingDialog,
+} from "../../components/bookings/BookingDialog";
+
+import type {
+  Event,
+  EventSearchFilters,
+} from "../../types/event.types";
+
+import {
   EventCard,
 } from "../../components/events/EventCard";
 
@@ -28,14 +37,12 @@ import {
   getApiErrorMessage,
 } from "../../utils/api-error";
 
-import type {
-  EventSearchFilters,
-} from "../../types/event.types";
 
 export function EventsPage() {
   const [filters, setFilters] =
     useState<EventSearchFilters>({});
-
+const [selectedEvent, setSelectedEvent] =
+  useState<Event | null>(null);
   const hasFilters =
     Object.keys(filters).length > 0;
 
@@ -62,7 +69,14 @@ export function EventsPage() {
   } = activeQuery;
 
   const events = data ?? [];
-
+const bookingEvent = selectedEvent
+  ? events.find(
+      (event) => event.id === selectedEvent.id
+    ) ?? {
+      ...selectedEvent,
+      availableSeats: 0,
+    }
+  : null;
   const hasData = data !== undefined;
 
   const isInitialError =
@@ -209,12 +223,20 @@ export function EventsPage() {
                 <EventCard
                   key={event.id}
                   event={event}
+                  onBook={setSelectedEvent}
                 />
               ))}
             </div>
           )}
         </>
       )}
+      {bookingEvent && (
+  <BookingDialog
+    key={bookingEvent.id}
+    event={bookingEvent}
+    onClose={() => setSelectedEvent(null)}
+  />
+)}
     </section>
   );
 }

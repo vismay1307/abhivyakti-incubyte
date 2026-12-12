@@ -329,10 +329,12 @@ export function BookingDialog({
           )}
 
           <form
-            noValidate
-            onSubmit={handleSubmit(onSubmit)}
-            className="mt-6"
-          >
+  noValidate
+  onSubmit={(event) => {
+    void handleSubmit(onSubmit)(event);
+  }}
+  className="mt-6"
+>
             <label
               htmlFor="ticket-quantity"
               className="text-sm font-medium"

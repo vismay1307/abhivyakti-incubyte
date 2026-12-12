@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createBookingSchema,
-} from "../../../src/schemas/booking.schema";
+} from "../../../src/schemas/booking.schema.ts";
 
 describe("Booking Schema", () => {
   const schema = createBookingSchema(10);

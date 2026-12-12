@@ -20,7 +20,7 @@ import type { ReactNode } from "react";
 
 import {
   useBookEvent,
-} from "../../../src/hooks/useBookings";
+} from "../../../src/hooks/useBookings.ts";
 
 import {
   bookEvent,

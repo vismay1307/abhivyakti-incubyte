@@ -25,7 +25,7 @@ import { env } from "../../../src/config/env";
 
 import {
   BookingDialog,
-} from "../../../src/components/bookings/BookingDialog";
+} from "../../../src/components/bookings/BookingDialog.tsx";
 
 import {
   eventFixture,
