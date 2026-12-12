@@ -188,11 +188,10 @@ describe("Registration Page", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Show password",
-        exact: true,
-      })
-    );
+  screen.getByRole("button", {
+    name: "Show password",
+  })
+);
 
     expect(passwordInput).toHaveAttribute(
       "type",
@@ -200,11 +199,10 @@ describe("Registration Page", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Hide password",
-        exact: true,
-      })
-    );
+  screen.getByRole("button", {
+    name: "Hide password",
+  })
+);
 
     expect(passwordInput).toHaveAttribute(
       "type",

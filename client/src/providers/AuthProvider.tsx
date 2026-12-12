@@ -118,6 +118,7 @@ export function AuthProvider({
     const token = getToken();
 
     if (token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void verifySession(token);
     }
 
