@@ -1,12 +1,9 @@
-import {
-  CalendarDays,
-  CircleAlert,
-  LoaderCircle,
-  RefreshCw,
-  SearchX,
-} from "lucide-react";
-
 import { useState } from "react";
+
+import {
+  CircleAlert,
+  RefreshCw,
+} from "lucide-react";
 
 import {
   useEvents,
@@ -14,46 +11,49 @@ import {
 } from "../../hooks/useEvents";
 
 import {
+  EventCard,
+} from "../../components/events/EventCard";
+
+import {
   EventFilters,
 } from "../../components/events/EventFilters";
 
 import {
-  EventCard,
-} from "../../components/events/EventCard";
-
-import type {
-  EventSearchFilters,
-} from "../../types/event.types";
+  EventsLoading,
+  EventsError,
+  EventsEmpty,
+} from "../../components/events/EventListStates";
 
 import {
   getApiErrorMessage,
 } from "../../utils/api-error";
 
+import type {
+  EventSearchFilters,
+} from "../../types/event.types";
+
 export function EventsPage() {
-  // Store the currently applied filters.
   const [filters, setFilters] =
     useState<EventSearchFilters>({});
 
-  // Check whether any filters are applied.
   const hasFilters =
     Object.keys(filters).length > 0;
 
-  // Fetch upcoming events when no filters are applied.
-  const upcomingQuery = useEvents(!hasFilters);
+  // Only one query is enabled at a time.
+  const upcomingQuery =
+    useEvents(!hasFilters);
 
-  // Fetch search results when filters are applied.
   const searchQuery = useSearchEvents(
     filters,
     hasFilters
   );
 
-  // Select the currently active query.
   const activeQuery = hasFilters
     ? searchQuery
     : upcomingQuery;
 
   const {
-    data: events = [],
+    data,
     isPending,
     isError,
     error,
@@ -61,9 +61,15 @@ export function EventsPage() {
     refetch,
   } = activeQuery;
 
-  const EmptyIcon = hasFilters
-    ? SearchX
-    : CalendarDays;
+  const events = data ?? [];
+
+  const hasData = data !== undefined;
+
+  const isInitialError =
+    isError && !hasData;
+
+  const isBackgroundError =
+    isError && hasData;
 
   return (
     <section
@@ -74,24 +80,18 @@ export function EventsPage() {
         lg:px-8
       "
     >
-      {/* Page header */}
+      {/* Page heading */}
       <header className="mb-8">
         <h1
           className="
             text-3xl font-semibold
-            tracking-tight
-            sm:text-4xl
+            tracking-tight sm:text-4xl
           "
         >
           Discover Events
         </h1>
 
-        <p
-          className="
-            mt-3 text-sm leading-relaxed
-            text-muted-foreground sm:text-base
-          "
-        >
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
           Explore upcoming events and book your
           next experience.
         </p>
@@ -100,142 +100,109 @@ export function EventsPage() {
       {/* Search and filters */}
       <EventFilters onApply={setFilters} />
 
-      {/* Loading state */}
-      {isPending && (
-        <div
-          role="status"
-          className="
-            flex min-h-64 flex-col
-            items-center justify-center gap-3
-            rounded-xl border border-border
-            bg-card p-8
-          "
-        >
-          <LoaderCircle
-            aria-hidden="true"
-            className="
-              size-8 animate-spin
-              text-muted-foreground
-            "
-          />
+      {/* Initial loading */}
+      {isPending && <EventsLoading />}
 
-          <p className="text-sm text-muted-foreground">
-            Loading events...
-          </p>
-        </div>
+      {/* Initial request failure */}
+      {isInitialError && (
+        <EventsError
+          message={getApiErrorMessage(error)}
+          isFetching={isFetching}
+          onRetry={() => void refetch()}
+        />
       )}
 
-      {/* Error state */}
-      {isError && (
-        <div
-          role="alert"
-          className="
-            flex min-h-64 flex-col
-            items-center justify-center
-            rounded-xl border border-border
-            bg-card p-8 text-center
-          "
-        >
-          <CircleAlert
-            aria-hidden="true"
-            className="mb-4 size-10 text-destructive"
-          />
-
-          <h2 className="text-lg font-semibold">
-            Unable to load events
-          </h2>
-
-          <p
-            className="
-              mt-2 max-w-md text-sm
-              text-muted-foreground
-            "
-          >
-            {getApiErrorMessage(error)}
-          </p>
-
-          <button
-            type="button"
-            disabled={isFetching}
-            onClick={() => void refetch()}
-            className="
-              mt-5 flex items-center
-              justify-center gap-2
-              rounded-lg bg-primary
-              px-5 py-3 text-sm font-semibold
-              text-primary-foreground
-              hover:bg-primary-hover
-              disabled:opacity-60
-            "
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`size-4 ${
-                isFetching ? "animate-spin" : ""
-              }`}
-            />
-
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* Successful response */}
-      {!isPending && !isError && (
+      {/* Preserve existing results during background refresh */}
+      {hasData && (
         <>
-          {/* Event count */}
-          <div className="mb-5">
+          <div
+            className="
+              mb-5 flex flex-wrap
+              items-center justify-between gap-3
+            "
+          >
             <p
               aria-live="polite"
               className="text-sm text-muted-foreground"
             >
               {events.length}{" "}
-              {hasFilters ? "matching" : "upcoming"}{" "}
+              {hasFilters
+                ? "matching"
+                : "upcoming"}{" "}
               {events.length === 1
                 ? "event"
                 : "events"}
             </p>
-          </div>
 
-          {/* Empty state */}
-          {events.length === 0 ? (
-            <div
+            <button
+              type="button"
+              aria-label="Refresh events"
+              disabled={isFetching}
+              onClick={() => void refetch()}
               className="
-                flex min-h-64 flex-col
-                items-center justify-center
-                rounded-xl border border-dashed
-                border-border bg-card
-                p-8 text-center
+                flex min-h-10 items-center
+                justify-center gap-2
+                rounded-lg border border-border
+                px-3 py-2 text-sm font-medium
+                hover:bg-muted
+                disabled:opacity-60
               "
             >
-              <EmptyIcon
+              <RefreshCw
                 aria-hidden="true"
-                className="
-                  mb-4 size-10
-                  text-muted-foreground
-                "
+                className={`size-4 ${
+                  isFetching
+                    ? "motion-safe:animate-spin"
+                    : ""
+                }`}
               />
 
-              <h2 className="text-lg font-semibold">
-                {hasFilters
-                  ? "No matching events"
-                  : "No upcoming events"}
-              </h2>
+              {isFetching
+                ? "Refreshing..."
+                : "Refresh"}
+            </button>
+          </div>
 
-              <p className="mt-2 text-sm text-muted-foreground">
-                {hasFilters
-                  ? "Try changing or clearing your filters."
-                  : "Check back later for new events."}
-              </p>
+          {/* Background refresh failure */}
+          {isBackgroundError && (
+            <div
+              role="alert"
+              className="
+                mb-5 flex items-start gap-3
+                rounded-lg border border-border
+                bg-card p-4
+              "
+            >
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-destructive"
+              />
+
+              <div>
+                <p className="text-sm font-medium">
+                  Unable to refresh events
+                </p>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Showing previously loaded events.
+                  Please try refreshing again.
+                </p>
+              </div>
             </div>
+          )}
+
+          {/* Empty results */}
+          {events.length === 0 ? (
+            <EventsEmpty
+              hasFilters={hasFilters}
+            />
           ) : (
-            /* Responsive events grid */
+            /* Responsive event cards */
             <div
               className="
                 grid grid-cols-1 gap-5
                 sm:grid-cols-2
-                xl:grid-cols-3
-                lg:gap-6
+                xl:grid-cols-3 lg:gap-6
               "
             >
               {events.map((event) => (
