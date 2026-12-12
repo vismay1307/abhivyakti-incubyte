@@ -3,21 +3,55 @@ import {
   CircleAlert,
   LoaderCircle,
   RefreshCw,
+  SearchX,
 } from "lucide-react";
+
+import { useState } from "react";
 
 import {
   useEvents,
+  useSearchEvents,
 } from "../../hooks/useEvents";
+
+import {
+  EventFilters,
+} from "../../components/events/EventFilters";
 
 import {
   EventCard,
 } from "../../components/events/EventCard";
+
+import type {
+  EventSearchFilters,
+} from "../../types/event.types";
 
 import {
   getApiErrorMessage,
 } from "../../utils/api-error";
 
 export function EventsPage() {
+  // Store the currently applied filters.
+  const [filters, setFilters] =
+    useState<EventSearchFilters>({});
+
+  // Check whether any filters are applied.
+  const hasFilters =
+    Object.keys(filters).length > 0;
+
+  // Fetch upcoming events when no filters are applied.
+  const upcomingQuery = useEvents(!hasFilters);
+
+  // Fetch search results when filters are applied.
+  const searchQuery = useSearchEvents(
+    filters,
+    hasFilters
+  );
+
+  // Select the currently active query.
+  const activeQuery = hasFilters
+    ? searchQuery
+    : upcomingQuery;
+
   const {
     data: events = [],
     isPending,
@@ -25,7 +59,11 @@ export function EventsPage() {
     error,
     isFetching,
     refetch,
-  } = useEvents();
+  } = activeQuery;
+
+  const EmptyIcon = hasFilters
+    ? SearchX
+    : CalendarDays;
 
   return (
     <section
@@ -48,13 +86,19 @@ export function EventsPage() {
           Discover Events
         </h1>
 
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p
+          className="
+            mt-3 text-sm leading-relaxed
+            text-muted-foreground sm:text-base
+          "
+        >
           Explore upcoming events and book your
           next experience.
         </p>
       </header>
 
-      {/* Search and filters will be added in Phase 3.4 */}
+      {/* Search and filters */}
+      <EventFilters onApply={setFilters} />
 
       {/* Loading state */}
       {isPending && (
@@ -69,7 +113,10 @@ export function EventsPage() {
         >
           <LoaderCircle
             aria-hidden="true"
-            className="size-8 animate-spin text-muted-foreground"
+            className="
+              size-8 animate-spin
+              text-muted-foreground
+            "
           />
 
           <p className="text-sm text-muted-foreground">
@@ -98,7 +145,12 @@ export function EventsPage() {
             Unable to load events
           </h2>
 
-          <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          <p
+            className="
+              mt-2 max-w-md text-sm
+              text-muted-foreground
+            "
+          >
             {getApiErrorMessage(error)}
           </p>
 
@@ -131,9 +183,14 @@ export function EventsPage() {
       {/* Successful response */}
       {!isPending && !isError && (
         <>
+          {/* Event count */}
           <div className="mb-5">
-            <p className="text-sm text-muted-foreground">
-              {events.length} upcoming{" "}
+            <p
+              aria-live="polite"
+              className="text-sm text-muted-foreground"
+            >
+              {events.length}{" "}
+              {hasFilters ? "matching" : "upcoming"}{" "}
               {events.length === 1
                 ? "event"
                 : "events"}
@@ -151,17 +208,24 @@ export function EventsPage() {
                 p-8 text-center
               "
             >
-              <CalendarDays
+              <EmptyIcon
                 aria-hidden="true"
-                className="mb-4 size-10 text-muted-foreground"
+                className="
+                  mb-4 size-10
+                  text-muted-foreground
+                "
               />
 
               <h2 className="text-lg font-semibold">
-                No upcoming events
+                {hasFilters
+                  ? "No matching events"
+                  : "No upcoming events"}
               </h2>
 
               <p className="mt-2 text-sm text-muted-foreground">
-                Check back later for new events.
+                {hasFilters
+                  ? "Try changing or clearing your filters."
+                  : "Check back later for new events."}
               </p>
             </div>
           ) : (
