@@ -4,7 +4,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-
+import { AppProviders } from "../../../src/providers/AppProviders";
 import userEvent from "@testing-library/user-event";
 
 import { MemoryRouter } from "react-router-dom";
@@ -14,7 +14,9 @@ import { AppRoutes } from "../../../src/routes/AppRoutes";
 function renderRoute(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppRoutes />
+      <AppProviders>
+        <AppRoutes />
+      </AppProviders>
     </MemoryRouter>
   );
 }

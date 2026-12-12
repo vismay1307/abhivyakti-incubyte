@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
-
+import { ThemeToggle } from "../components/common/ThemeToggle";
 export function NotFoundPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center">
-
+<div className="absolute right-4 top-4">
+  <ThemeToggle />
+</div>
       <span className="text-6xl font-bold text-primary">
         404
       </span>

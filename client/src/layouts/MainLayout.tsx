@@ -3,7 +3,7 @@ import {
   NavLink,
   Outlet,
 } from "react-router-dom";
-
+import { ThemeToggle } from "../components/common/ThemeToggle";
 export function MainLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -51,6 +51,7 @@ export function MainLayout() {
             >
               Login
             </Link>
+            <ThemeToggle />
           </nav>
 
         </div>

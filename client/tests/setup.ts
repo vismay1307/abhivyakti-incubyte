@@ -25,6 +25,11 @@ afterEach(() => {
   localStorage.clear();
 
   sessionStorage.clear();
+  document.documentElement.classList.remove("dark");
+
+document.documentElement.style.removeProperty(
+  "color-scheme"
+);
 });
 
 // Stop intercepting requests

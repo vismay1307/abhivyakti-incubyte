@@ -3,7 +3,7 @@ import {
   NavLink,
   Outlet,
 } from "react-router-dom";
-
+import { ThemeToggle } from "../components/common/ThemeToggle";
 export function AdminLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -25,6 +25,7 @@ export function AdminLayout() {
           >
             Back to Events
           </Link>
+          <ThemeToggle />
 
         </div>
 
