@@ -20,6 +20,8 @@ export interface AuthContextValue {
   ) => Promise<void>;
 
   logout: () => void;
+
+  retrySession: () => Promise<void>;
 }
 
 export const AuthContext =

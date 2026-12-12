@@ -2,6 +2,7 @@ import {
   useState,
   useCallback,
   useMemo,
+  useEffect,
   useRef,
   type ReactNode,
 } from "react";
@@ -12,12 +13,18 @@ import {
 
 import { AuthContext } from "../context/AuthContext";
 
-import { loginUser } from "../api/auth.api";
+import {
+  loginUser,
+  getCurrentUser,
+} from "../api/auth.api";
 
 import {
+  getToken,
   saveToken,
   removeToken,
 } from "../utils/token-storage";
+
+import { getHttpStatus } from "../utils/api-error";
 
 import type {
   AuthUser,
@@ -38,9 +45,95 @@ export function AuthProvider({
     useState<AuthUser | null>(null);
 
   const [status, setStatus] =
-    useState<AuthStatus>("anonymous");
+    useState<AuthStatus>(() =>
+      getToken()
+        ? "checking"
+        : "anonymous"
+    );
 
   const sessionVersion = useRef(0);
+
+  const logout = useCallback(() => {
+    sessionVersion.current += 1;
+
+    try {
+      removeToken();
+
+      setStatus("anonymous");
+    } catch (error) {
+      // Do not claim successful logout if
+      // the persisted token could not be removed.
+      setStatus("error");
+
+      throw error;
+    } finally {
+      queryClient.clear();
+
+      setUser(null);
+    }
+  }, [queryClient]);
+
+  const verifySession = useCallback(async () => {
+    const version = ++sessionVersion.current;
+
+    const token = getToken();
+
+    if (!token) {
+      setUser(null);
+
+      setStatus("anonymous");
+
+      return;
+    }
+
+    setStatus("checking");
+
+    setUser(null);
+
+    try {
+      const claims = await getCurrentUser(token);
+
+      // Ignore outdated verification results.
+      if (version !== sessionVersion.current) {
+        return;
+      }
+
+      setUser({
+        id: claims.userId,
+        role: claims.role,
+      });
+
+      setStatus("authenticated");
+    } catch (error) {
+      if (version !== sessionVersion.current) {
+        return;
+      }
+
+      if (getHttpStatus(error) === 401) {
+        try {
+          logout();
+        } catch {
+          // Logout already sets the error state.
+        }
+
+        return;
+      }
+
+      // Preserve the token on temporary failures.
+      setUser(null);
+
+      setStatus("error");
+    }
+  }, [logout]);
+
+  useEffect(() => {
+    void verifySession();
+
+    return () => {
+      // Invalidate pending operations on cleanup.
+      sessionVersion.current += 1;
+    };
+  }, [verifySession]);
 
   const login = useCallback(
     async (credentials: LoginRequest) => {
@@ -48,15 +141,12 @@ export function AuthProvider({
 
       const result = await loginUser(credentials);
 
-      // Ignore an outdated login response.
       if (version !== sessionVersion.current) {
         return;
       }
 
-      // Persist token before authenticating user.
       saveToken(result.token);
 
-      // Remove cached data from previous sessions.
       queryClient.clear();
 
       setUser(result.user);
@@ -65,21 +155,6 @@ export function AuthProvider({
     },
     [queryClient]
   );
-
-  const logout = useCallback(() => {
-    // Invalidate pending authentication operations.
-    sessionVersion.current += 1;
-
-    try {
-      removeToken();
-    } finally {
-      queryClient.clear();
-
-      setUser(null);
-
-      setStatus("anonymous");
-    }
-  }, [queryClient]);
 
   const value = useMemo(
     () => ({
@@ -96,8 +171,16 @@ export function AuthProvider({
       login,
 
       logout,
+
+      retrySession: verifySession,
     }),
-    [user, status, login, logout]
+    [
+      user,
+      status,
+      login,
+      logout,
+      verifySession,
+    ]
   );
 
   return (
