@@ -1,7 +1,7 @@
 import {
   describe,
   expect,
-  it,
+  it,v1
 } from "vitest";
 
 import {
@@ -416,4 +416,200 @@ describe("Manage Events Dashboard", () => {
     expect(screen.getByRole("article"))
       .toBeInTheDocument();
   });
+  it("should open the delete confirmation dialog", async () => {
+  const user = userEvent.setup();
+
+  mockEvents([eventFixture]);
+
+  renderPage();
+
+  const card = await screen.findByRole("article");
+
+  await user.click(
+    within(card).getByRole("button", {
+      name: "Delete",
+    })
+  );
+
+  expect(
+    screen.getByRole("dialog")
+  ).toBeInTheDocument();
+});
+
+it("should remove a deleted event from the dashboard", async () => {
+  const user = userEvent.setup();
+
+  let events = [eventFixture];
+
+  server.use(
+    http.get(`${BASE_URL}/events`, () =>
+      HttpResponse.json({
+        success: true,
+        data: events,
+      })
+    ),
+
+    http.delete(
+      `${BASE_URL}/events/${eventFixture.id}`,
+      () => {
+        events = [];
+
+        return HttpResponse.json({
+          success: true,
+        });
+      }
+    )
+  );
+
+  renderPage();
+
+  const card = await screen.findByRole("article");
+
+  await user.click(
+    within(card).getByRole("button", { name: "Delete" })
+  );
+
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole(
+      "button",
+      { name: "Delete Event" }
+    )
+  );
+
+  expect(
+    await screen.findByText("Event deleted successfully.")
+  ).toBeInTheDocument();
+
+  expect(screen.queryByRole("article"))
+    .not.toBeInTheDocument();
+});
+
+it("should open the add seats dialog", async () => {
+  const user = userEvent.setup();
+
+  mockEvents([eventFixture]);
+
+  renderPage();
+
+  const card = await screen.findByRole("article");
+
+  await user.click(
+    within(card).getByRole("button", {
+      name: "Add Seats",
+    })
+  );
+
+  expect(
+    screen.getByLabelText("Additional seats")
+  ).toBeInTheDocument();
+});
+
+it("should refresh inventory after adding seats", async () => {
+  const user = userEvent.setup();
+
+  let event = { ...eventFixture };
+
+  server.use(
+    http.get(`${BASE_URL}/events`, () =>
+      HttpResponse.json({
+        success: true,
+        data: [event],
+      })
+    ),
+
+    http.post(
+      `${BASE_URL}/events/${eventFixture.id}/add-seats`,
+      () => {
+        event = {
+          ...event,
+          availableSeats: 150,
+        };
+
+        return HttpResponse.json({
+          success: true,
+          data: event,
+        });
+      }
+    )
+  );
+
+  renderPage();
+
+  const card = await screen.findByRole("article");
+
+  await user.click(
+    within(card).getByRole("button", {
+      name: "Add Seats",
+    })
+  );
+
+  const dialog = screen.getByRole("dialog");
+
+  const input = within(dialog).getByLabelText(
+    "Additional seats"
+  );
+
+  await user.clear(input);
+  await user.type(input, "50");
+
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: "Add Seats",
+    })
+  );
+
+  expect(
+    await screen.findByText("150 seats available")
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByText("Seats added successfully.")
+  ).toBeInTheDocument();
+});
+
+it("should cancel deletion without modifying inventory", async () => {
+  const user = userEvent.setup();
+  const deleteSpy = vi.fn();
+
+  mockEvents([eventFixture]);
+
+  server.use(
+    http.delete(
+      `${BASE_URL}/events/${eventFixture.id}`,
+      () => {
+        deleteSpy();
+
+        return HttpResponse.json({
+          success: true,
+        });
+      }
+    )
+  );
+
+  renderPage();
+
+  const card = await screen.findByRole("article");
+
+  await user.click(
+    within(card).getByRole("button", {
+      name: "Delete",
+    })
+  );
+
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole(
+      "button",
+      { name: "Cancel" }
+    )
+  );
+
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog"))
+      .not.toBeInTheDocument();
+  });
+
+  expect(deleteSpy).not.toHaveBeenCalled();
+  expect(screen.getByRole("article"))
+    .toBeInTheDocument();
+});
 });
