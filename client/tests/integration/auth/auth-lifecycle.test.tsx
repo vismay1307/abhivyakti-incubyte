@@ -3,6 +3,7 @@ import {
   expect,
   it,
   vi,
+  beforeEach,
 } from "vitest";
 
 import {
@@ -87,6 +88,19 @@ function renderApplication(
 }
 
 describe("Authentication Lifecycle", () => {
+  // Provide a successful default response for
+  // the upcoming events API.
+  beforeEach(() => {
+    server.use(
+      http.get(`${BASE_URL}/events`, () =>
+        HttpResponse.json({
+          success: true,
+          data: [],
+        })
+      )
+    );
+  });
+
   it("should restore a customer session on application mount", async () => {
     saveToken("valid-token");
 
@@ -96,7 +110,7 @@ describe("Authentication Lifecycle", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
 
@@ -156,7 +170,7 @@ describe("Authentication Lifecycle", () => {
     const { queryClient } = renderApplication();
 
     await screen.findByRole("heading", {
-      name: "Events",
+      name: "Discover Events",
     });
 
     queryClient.setQueryData(
@@ -191,7 +205,13 @@ describe("Authentication Lifecycle", () => {
     renderApplication();
 
     await screen.findByRole("heading", {
-      name: "Events",
+      name: "Discover Events",
+    });
+
+    // Wait for the initial events request to finish
+    // before overriding the API response.
+    await screen.findByRole("heading", {
+      name: "No upcoming events",
     });
 
     server.use(
@@ -228,7 +248,12 @@ describe("Authentication Lifecycle", () => {
     renderApplication();
 
     await screen.findByRole("heading", {
-      name: "Events",
+      name: "Discover Events",
+    });
+
+    // Wait for the initial events request to finish.
+    await screen.findByRole("heading", {
+      name: "No upcoming events",
     });
 
     server.use(
@@ -252,7 +277,7 @@ describe("Authentication Lifecycle", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
   });
@@ -291,7 +316,7 @@ describe("Authentication Lifecycle", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Events",
+        name: "Discover Events",
       })
     ).toBeInTheDocument();
   });
@@ -306,7 +331,7 @@ describe("Authentication Lifecycle", () => {
     renderApplication();
 
     await screen.findByRole("heading", {
-      name: "Events",
+      name: "Discover Events",
     });
 
     const removeSpy = vi.spyOn(
@@ -339,7 +364,7 @@ describe("Authentication Lifecycle", () => {
 
       expect(
         screen.queryByRole("heading", {
-          name: "Events",
+          name: "Discover Events",
         })
       ).not.toBeInTheDocument();
     } finally {
