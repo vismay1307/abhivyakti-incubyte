@@ -191,4 +191,48 @@ describe("EventCard", () => {
       })
     ).toBeDisabled();
   });
+  it("should safely display an invalid event date", () => {
+  render(
+    <EventCard
+      event={{
+        ...eventFixture,
+        eventDate: "invalid-date",
+      }}
+      onBook={vi.fn()}
+    />
+  );
+
+  expect(
+    screen.getByText("Date unavailable")
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("button", {
+      name: "Unavailable",
+    })
+  ).toBeDisabled();
+});
+
+it("should not call booking handler for unavailable events", async () => {
+  const user = userEvent.setup();
+  const onBook = vi.fn();
+
+  render(
+    <EventCard
+      event={{
+        ...eventFixture,
+        availableSeats: 0,
+      }}
+      onBook={onBook}
+    />
+  );
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Sold Out",
+    })
+  );
+
+  expect(onBook).not.toHaveBeenCalled();
+});
 });
