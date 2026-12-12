@@ -8,6 +8,7 @@ describe("SMTP environment configuration", () => {
     DATABASE_URL: "postgresql://user:password@localhost:5432/event_db",
     TEST_DATABASE_URL: "postgresql://user:password@localhost:5432/event_test_db",
     JWT_SECRET: "test-secret-key-env-var",
+    OTP_SECRET: "test-otp-hmac-secret-at-least-32-bytes-long",
     JWT_EXPIRES_IN: "7d",
     CLIENT_URL: "http://localhost:5173",
   };

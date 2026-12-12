@@ -7,12 +7,12 @@ import type {
 
 // Authentication
 import { UserRepository } from "./repositories/user.repository.js";
-import { AuthService } from "./services/auth.service.js";
+import { OtpAuthService } from "./services/otp-auth.service.js";
 import { AuthController } from "./controllers/auth.controllers.js";
 import { createAuthRouter } from "./routes/auth.routes.js";
 import { createAuthenticate } from "./middleware/auth.middleware.js";
 import { PasswordResetTokenRepository } from "./repositories/password-reset-token.repository.js";
-import { PasswordResetService } from "./services/password-reset.service.js";
+import { OtpChallengeRepository } from "./repositories/otp-challenge.repository.js";
 import { EmailService } from "./services/email.service.js";
 
 // Event Management
@@ -78,21 +78,13 @@ export const createApp = (
     const userRepository = new UserRepository(db);
     const authenticate = createAuthenticate(userRepository);
 
-    const authService = new AuthService(
-      userRepository
-    );
-
-    const passwordResetService = new PasswordResetService(
+    const otpAuthService = new OtpAuthService(
       userRepository,
+      new OtpChallengeRepository(db),
       new PasswordResetTokenRepository(db),
       new EmailService(),
-      clientUrl
     );
-
-    const authController = new AuthController(
-      authService,
-      passwordResetService
-    );
+    const authController = new AuthController(otpAuthService);
 
     app.use(
       "/api/auth",

@@ -4,6 +4,8 @@ import {
   expect,
   beforeAll,
   afterAll,
+  beforeEach,
+  vi,
 } from "vitest";
 
 import request from "supertest";
@@ -23,6 +25,9 @@ import {
 import { users } from "../../../src/db/schema/users.js";
 import { verifyToken } from "../../../src/utils/jwt.js";
 
+const { sendOtpEmailMock } = vi.hoisted(() => ({ sendOtpEmailMock: vi.fn() }));
+vi.mock("../../../src/services/email.service.js", () => ({ EmailService: class { sendOtpEmail = sendOtpEmailMock; } }));
+
 describe("POST /api/auth/login", () => {
   let app: Express;
   let database: ReturnType<typeof createDatabase>;
@@ -35,6 +40,12 @@ describe("POST /api/auth/login", () => {
   const adminCredentials = {
     email: "login-test-admin@example.com",
     password: "AdminPassword123",
+  };
+
+  const lastOtp = () => {
+    const [sent] = sendOtpEmailMock.mock.calls.at(-1) ?? [];
+    if (!sent) throw new Error("OTP email was not sent");
+    return (sent as { otp: string }).otp;
   };
 
   beforeAll(async () => {
@@ -63,27 +74,17 @@ describe("POST /api/auth/login", () => {
       .delete(users)
       .where(like(users.email, "login-test-%@example.com"));
 
-    // Create test customer
-    await database.db.insert(users).values({
-      full_name: "Login Test User",
-      email: credentials.email,
-      password_hash: await bcrypt.hash(
-        credentials.password,
-        12
-      ),
-    });
-
-    // Create test admin
-    await database.db.insert(users).values({
-      full_name: "Login Test Admin",
-      email: adminCredentials.email,
-      password_hash: await bcrypt.hash(
-        adminCredentials.password,
-        12
-      ),
-      role: "admin",
-    });
   }, 15000);
+
+  beforeEach(async () => {
+    sendOtpEmailMock.mockReset().mockResolvedValue(undefined);
+    app = createApp(env.CLIENT_URL, undefined, database.db);
+    await database.db.delete(users).where(like(users.email, "login-test-%@example.com"));
+    await database.db.insert(users).values([
+      { full_name: "Login Test User", email: credentials.email, password_hash: await bcrypt.hash(credentials.password, 4), email_verified_at: new Date() },
+      { full_name: "Login Test Admin", email: adminCredentials.email, password_hash: await bcrypt.hash(adminCredentials.password, 4), email_verified_at: new Date(), role: "admin" },
+    ]);
+  });
 
   afterAll(async () => {
     if (!database) return;
@@ -106,26 +107,21 @@ describe("POST /api/auth/login", () => {
 
     expect(response.body).toEqual({
       success: true,
-      message: "Login successful",
+      message: "Verification code sent",
       data: {
-        token: expect.any(String),
-        user: {
-          id: expect.any(String),
-          name: "Login Test User",
-          email: credentials.email,
-          role: "customer",
-        },
+        challengeId: expect.any(String),
+        email: credentials.email,
+        purpose: "login",
       },
     });
   });
 
   it("should return a valid JWT token", async () => {
-    const response = await request(app)
+    const challenge = await request(app)
       .post("/api/auth/login")
       .send(credentials);
-
+    const response = await request(app).post("/api/auth/login/verify").send({ challengeId: challenge.body.data.challengeId, otp: lastOtp() });
     expect(response.status).toBe(200);
-
     const payload = verifyToken(response.body.data.token);
 
     expect(payload).toEqual({
@@ -182,9 +178,7 @@ describe("POST /api/auth/login", () => {
 
     expect(response.status).toBe(200);
 
-    expect(response.body.data.user.email).toBe(
-      credentials.email
-    );
+    expect(response.body.data.email).toBe(credentials.email);
   });
 
   it.each([
@@ -213,12 +207,14 @@ describe("POST /api/auth/login", () => {
       .send(credentials);
 
     expect(response.status).toBe(200);
+    const verified = await request(app).post("/api/auth/login/verify").send({ challengeId: response.body.data.challengeId, otp: lastOtp() });
+    expect(verified.status).toBe(200);
 
-    expect(response.body.data.user).not.toHaveProperty(
+    expect(verified.body.data.user).not.toHaveProperty(
       "password"
     );
 
-    expect(response.body.data.user).not.toHaveProperty(
+    expect(verified.body.data.user).not.toHaveProperty(
       "password_hash"
     );
   });
@@ -229,11 +225,12 @@ describe("POST /api/auth/login", () => {
       .send(adminCredentials);
 
     expect(response.status).toBe(200);
-    expect(response.body.data.user.role).toBe("admin");
+    const verified = await request(app).post("/api/auth/login/verify").send({ challengeId: response.body.data.challengeId, otp: lastOtp() });
+    expect(verified.body.data.user.role).toBe("admin");
 
-    const payload = verifyToken(response.body.data.token);
+    const payload = verifyToken(verified.body.data.token);
 
     expect(payload.role).toBe("admin");
-    expect(payload.userId).toBe(response.body.data.user.id);
+    expect(payload.userId).toBe(verified.body.data.user.id);
   });
 });

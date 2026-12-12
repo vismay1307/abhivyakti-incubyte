@@ -15,7 +15,8 @@ export const users = pgTable("users", {
   full_name: varchar("full_name", { length: 255 }).notNull(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   password_hash: text("password_hash").notNull(),
-  session_version: integer("session_version").notNull().default(0),
+  email_verified_at: timestamp("email_verified_at", { withTimezone: true }),
+  token_version: integer("token_version").notNull().default(0),
   role: userRoleEnum("role").notNull().default("customer"),
   created_at: timestamp("created_at", { withTimezone: true })
     .notNull()

@@ -45,16 +45,16 @@ describe("OTP challenge database schema", () => {
       "consumed_at",
       "created_at",
     ]);
-    expect(otpChallenges?.id.primary).toBe(true);
-    expect(otpChallenges?.id.getSQLType()).toBe("uuid");
+    expect(config?.columns.find((column) => column.name === "id")?.primary).toBe(true);
+    expect(config?.columns.find((column) => column.name === "id")?.getSQLType()).toBe("uuid");
   });
 
   it("stores only an OTP hash and associates it with its user", () => {
     const config = getConfig();
     const foreignKeys = config?.foreignKeys ?? [];
 
-    expect(otpChallenges?.otp_hash.getSQLType()).toBe("varchar(64)");
-    expect(otpChallenges?.otp_hash.notNull).toBe(true);
+    expect(config?.columns.find((column) => column.name === "otp_hash")?.getSQLType()).toBe("varchar(64)");
+    expect(config?.columns.find((column) => column.name === "otp_hash")?.notNull).toBe(true);
     expect(config?.columns.some((column) => column.name === "otp")).toBe(false);
     expect(foreignKeys).toHaveLength(1);
     expect(foreignKeys[0]?.reference().foreignTable).toBe(users);
@@ -67,20 +67,21 @@ describe("OTP challenge database schema", () => {
       "login",
       "password_reset",
     ]);
-    expect(otpChallenges?.purpose.getSQLType()).toBe("otp_purpose");
+    expect(getConfig()?.columns.find((column) => column.name === "purpose")?.getSQLType()).toBe("otp_purpose");
   });
 
   it("tracks expiry, failed attempts, consumption, and creation", () => {
-    expect(otpChallenges?.expires_at.getSQLType()).toBe("timestamp with time zone");
-    expect(otpChallenges?.expires_at.notNull).toBe(true);
-    expect(otpChallenges?.failed_attempts.getSQLType()).toBe("integer");
-    expect(otpChallenges?.failed_attempts.notNull).toBe(true);
-    expect(otpChallenges?.failed_attempts.hasDefault).toBe(true);
-    expect(otpChallenges?.failed_attempts.default).toBe(0);
-    expect(otpChallenges?.consumed_at.getSQLType()).toBe("timestamp with time zone");
-    expect(otpChallenges?.consumed_at.notNull).toBe(false);
-    expect(otpChallenges?.created_at.notNull).toBe(true);
-    expect(otpChallenges?.created_at.hasDefault).toBe(true);
+    const columns = new Map(getConfig()?.columns.map((column) => [column.name, column]));
+    expect(columns.get("expires_at")?.getSQLType()).toBe("timestamp with time zone");
+    expect(columns.get("expires_at")?.notNull).toBe(true);
+    expect(columns.get("failed_attempts")?.getSQLType()).toBe("integer");
+    expect(columns.get("failed_attempts")?.notNull).toBe(true);
+    expect(columns.get("failed_attempts")?.hasDefault).toBe(true);
+    expect(columns.get("failed_attempts")?.default).toBe(0);
+    expect(columns.get("consumed_at")?.getSQLType()).toBe("timestamp with time zone");
+    expect(columns.get("consumed_at")?.notNull).toBe(false);
+    expect(columns.get("created_at")?.notNull).toBe(true);
+    expect(columns.get("created_at")?.hasDefault).toBe(true);
   });
 
   it("indexes challenge owner and expiry for verification and cleanup", () => {

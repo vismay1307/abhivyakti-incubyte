@@ -8,7 +8,7 @@ describe("OTP cryptographic utilities", () => {
     [42, "000042"],
     [999999, "999999"],
   ])("formats random integer %i as a six-digit OTP", (value, expected) => {
-    const randomInt = vi.fn((_min: number, _max: number) => value);
+    const randomInt = vi.fn((_min: number, _max: number): number => value);
 
     expect(generateOtp(randomInt)).toBe(expected);
     expect(randomInt).toHaveBeenCalledWith(0, 1_000_000);

@@ -36,6 +36,13 @@
       "when": 1797114313952,
       "tag": "0004_glamorous_spiral",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797116203393,
+      "tag": "0005_email_otp_auth",
+      "breakpoints": true
     }
   ]
 }

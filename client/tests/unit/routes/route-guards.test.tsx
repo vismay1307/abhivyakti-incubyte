@@ -51,6 +51,8 @@ const defaultAuth: AuthContextValue = {
 
   login: vi.fn(),
 
+  completeLogin: vi.fn(),
+
   logout: vi.fn(),
 
   retrySession: vi.fn(),

@@ -216,7 +216,7 @@ describe("Registration Page", () => {
     const registerRequest = vi.fn();
 
     server.use(
-      http.post(
+        http.post(
         `${BASE_URL}/auth/register`,
         async ({ request }) => {
           registerRequest(await request.json());
@@ -224,18 +224,14 @@ describe("Registration Page", () => {
           return HttpResponse.json(
             {
               success: true,
-              message: "User registered successfully",
-              data: {
-                id: "user-123",
-                name: "Test User",
-                email: "test@example.com",
-                role: "customer",
-              },
+              message: "Verification code sent",
+              data: { challengeId: "registration-challenge", email: "test@example.com" },
             },
             { status: 201 }
           );
         }
-      )
+      ),
+      http.post(`${BASE_URL}/auth/register/verify`, () => HttpResponse.json({ success: true, data: { verified: true } }))
     );
 
     renderRegisterPage();
@@ -244,11 +240,11 @@ describe("Registration Page", () => {
 
     await user.click(submitButton());
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Login",
-      })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Verify your email" })).toBeInTheDocument();
+    const digits = screen.getAllByRole("textbox", { name: /verification code digit/i });
+    for (const [index, digit] of "012345".split("").entries()) await user.type(digits[index]!, digit);
+    await user.click(screen.getByRole("button", { name: "Verify code" }));
+    expect(await screen.findByRole("heading", { name: "Login" })).toBeInTheDocument();
 
     expect(registerRequest).toHaveBeenCalledWith({
       name: "Test User",
@@ -258,7 +254,7 @@ describe("Registration Page", () => {
 
     expect(
       screen.getByText(
-        "Account created successfully. Please sign in."
+        "Email verified. Please sign in."
       )
     ).toBeInTheDocument();
 
@@ -342,12 +338,7 @@ describe("Registration Page", () => {
         return HttpResponse.json(
           {
             success: true,
-            data: {
-              id: "user-123",
-              name: "Test User",
-              email: "test@example.com",
-              role: "customer",
-            },
+            data: { challengeId: "registration-challenge", email: "test@example.com" },
           },
           { status: 201 }
         );
@@ -379,7 +370,7 @@ describe("Registration Page", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Login",
+        name: "Verify your email",
       })
     ).toBeInTheDocument();
   });

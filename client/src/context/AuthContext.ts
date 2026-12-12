@@ -4,6 +4,8 @@ import type {
   AuthUser,
   AuthStatus,
   LoginRequest,
+  LoginData,
+  LoginChallenge,
 } from "../types/auth.types";
 
 export interface AuthContextValue {
@@ -15,9 +17,9 @@ export interface AuthContextValue {
 
   isLoading: boolean;
 
-  login: (
-    credentials: LoginRequest
-  ) => Promise<void>;
+  login: (credentials: LoginRequest) => Promise<LoginChallenge>;
+
+  completeLogin: (result: LoginData) => void;
 
   logout: () => void;
 

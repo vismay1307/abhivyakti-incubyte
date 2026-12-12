@@ -59,6 +59,8 @@ function renderRoute(
 
     login: vi.fn(),
 
+    completeLogin: vi.fn(),
+
     logout: vi.fn(),
 
     retrySession: vi.fn(),

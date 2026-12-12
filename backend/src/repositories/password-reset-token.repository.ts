@@ -3,6 +3,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { passwordResetTokens } from "../db/schema/password-reset-tokens.js";
 import { users } from "../db/schema/users.js";
+import { otpChallenges } from "../db/schema/otp-challenges.js";
 
 export type NewPasswordResetToken = {
   user_id: string;
@@ -26,6 +27,11 @@ export class PasswordResetTokenRepository {
           eq(passwordResetTokens.user_id, input.user_id),
           isNull(passwordResetTokens.used_at)
         ));
+
+      await tx.update(otpChallenges).set({ consumed_at: new Date() }).where(and(
+        eq(otpChallenges.user_id, input.user_id),
+        isNull(otpChallenges.consumed_at)
+      ));
 
       await tx
         .insert(passwordResetTokens)
@@ -53,7 +59,7 @@ export class PasswordResetTokenRepository {
         .update(users)
         .set({
           password_hash: passwordHash,
-          session_version: sql<number>`${users.session_version} + 1`,
+          token_version: sql<number>`${users.token_version} + 1`,
           updated_at: now,
         })
         .where(eq(users.id, token.user_id))
@@ -68,6 +74,11 @@ export class PasswordResetTokenRepository {
           eq(passwordResetTokens.user_id, token.user_id),
           isNull(passwordResetTokens.used_at)
         ));
+
+      await tx.update(otpChallenges).set({ consumed_at: now }).where(and(
+        eq(otpChallenges.user_id, token.user_id),
+        isNull(otpChallenges.consumed_at)
+      ));
 
       return true;
     });

@@ -116,22 +116,21 @@ function mockSuccessfulLogin(
 
         return HttpResponse.json({
           success: true,
-          message: "Login successful",
-          data: {
-            token: "mock-jwt-token",
-            user: {
-              id: "user-123",
-              name: "Test User",
-              email: "test@example.com",
-              role,
-            },
-          },
+          message: "Verification code sent",
+          data: { challengeId: "login-challenge", email: "test@example.com", purpose: "login" },
         });
       }
-    )
+    ),
+    http.post(`${BASE_URL}/auth/login/verify`, () => HttpResponse.json({ success: true, data: { token: "mock-jwt-token", user: { id: "user-123", name: "Test User", email: "test@example.com", role } } }))
   );
 
   return loginRequest;
+}
+
+async function verifyLoginCode(user: ReturnType<typeof userEvent.setup>) {
+  const digits = await screen.findAllByRole("textbox", { name: /verification code digit/i });
+  for (const [index, digit] of "123456".split("").entries()) await user.type(digits[index]!, digit);
+  await user.click(screen.getByRole("button", { name: "Verify code" }));
 }
 
 async function fillLoginForm(
@@ -219,6 +218,7 @@ describe("Login Page", () => {
     await fillLoginForm(user);
 
     await user.click(submitButton());
+    await verifyLoginCode(user);
 
     expect(
       await screen.findByRole("heading", {
@@ -244,6 +244,7 @@ describe("Login Page", () => {
     await fillLoginForm(user);
 
     await user.click(submitButton());
+    await verifyLoginCode(user);
 
     expect(
       await screen.findByRole("heading", {
@@ -262,6 +263,7 @@ describe("Login Page", () => {
     await fillLoginForm(user);
 
     await user.click(submitButton());
+    await verifyLoginCode(user);
 
     expect(
       await screen.findByRole("heading", {
@@ -280,6 +282,7 @@ describe("Login Page", () => {
     await fillLoginForm(user);
 
     await user.click(submitButton());
+    await verifyLoginCode(user);
 
     expect(
       await screen.findByRole("heading", {
@@ -307,6 +310,7 @@ describe("Login Page", () => {
       await fillLoginForm(user);
 
       await user.click(submitButton());
+      await verifyLoginCode(user);
 
       expect(
         await screen.findByRole("heading", {
@@ -388,19 +392,9 @@ describe("Login Page", () => {
 
         await pendingRequest;
 
-        return HttpResponse.json({
-          success: true,
-          data: {
-            token: "mock-token",
-            user: {
-              id: "user-123",
-              name: "Test User",
-              email: "test@example.com",
-              role: "customer",
-            },
-          },
-        });
-      })
+        return HttpResponse.json({ success: true, data: { challengeId: "login-challenge", email: "test@example.com", purpose: "login" } });
+      }),
+      http.post(`${BASE_URL}/auth/login/verify`, () => HttpResponse.json({ success: true, data: { token: "mock-token", user: { id: "user-123", name: "Test User", email: "test@example.com", role: "customer" } } }))
     );
 
     renderLoginPage();
@@ -425,6 +419,8 @@ describe("Login Page", () => {
     } finally {
       releaseRequest();
     }
+
+    await verifyLoginCode(user);
 
     expect(
       await screen.findByRole("heading", {

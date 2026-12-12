@@ -69,8 +69,20 @@ describe("OTP authentication workflows", () => {
       const invalid = await request(app).post("/api/auth/register/verify").send({ challengeId, otp: "999999" });
       expect([400, 429]).toContain(invalid.status);
     }
+    const [failedChallenge] = await database.db.select().from(otpChallenges).where(eq(otpChallenges.id, challengeId));
+    expect(failedChallenge?.failed_attempts).toBe(5);
+    expect(failedChallenge?.consumed_at).toBeInstanceOf(Date);
     const [user] = await database.db.select().from(users).where(eq(users.email, email));
     expect(user?.email_verified_at).toBeNull();
+  });
+
+  it("rejects expired challenges", async () => {
+    const created = await request(app).post("/api/auth/register").send({ name: "OTP Flow User", email, password: PASSWORD });
+    const challengeId = created.body.data.challengeId as string;
+    await database.db.update(otpChallenges).set({ expires_at: new Date(Date.now() - 1000) }).where(eq(otpChallenges.id, challengeId));
+    const expired = await request(app).post("/api/auth/register/verify").send({ challengeId, otp: lastEmail().otp });
+    expect(expired.status).toBe(400);
+    expect(expired.body.error.code).toBe("INVALID_OTP");
   });
 
   it("does not overwrite an existing account password when registration is repeated", async () => {
@@ -107,14 +119,17 @@ describe("OTP authentication workflows", () => {
     const known = await request(app).post("/api/auth/forgot-password").send({ email });
     const unknown = await request(app).post("/api/auth/forgot-password").send({ email: `${PREFIX}unknown@example.com` });
     expect(known.status).toBe(200);
-    expect(unknown.body).toEqual(known.body);
+    expect(unknown.body.success).toBe(known.body.success);
+    expect(unknown.body.message).toBe(known.body.message);
+    expect(unknown.body.data.challengeId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(lastEmail()).toMatchObject({ to: email, purpose: "password_reset", otp: expect.stringMatching(/^\d{6}$/) });
   });
 
   it("requires verified password-reset OTP before resetting, then invalidates old JWT sessions", async () => {
     await database.db.insert(users).values({ full_name: "OTP Reset User", email, password_hash: await bcrypt.hash(PASSWORD, 4), email_verified_at: new Date() });
     const login = await request(app).post("/api/auth/login").send({ email, password: PASSWORD });
-    expect(login.body.data).not.toHaveProperty("token");
+    const oldSession = await request(app).post("/api/auth/login/verify").send({ challengeId: login.body.data.challengeId, otp: lastEmail().otp });
+    expect(oldSession.body.data.token).toEqual(expect.any(String));
     const recovery = await request(app).post("/api/auth/forgot-password").send({ email });
     const challengeId = recovery.body.data.challengeId;
     const verified = await request(app).post("/api/auth/password-reset/verify").send({ challengeId, otp: lastEmail().otp });
@@ -126,6 +141,23 @@ describe("OTP authentication workflows", () => {
     expect(reset.status).toBe(200);
     expect(reset.body).not.toHaveProperty("token");
     expect((await request(app).post("/api/auth/reset-password").send({ token: resetToken, password: "AnotherPassword123" })).status).toBeGreaterThanOrEqual(400);
+    expect((await request(app).get("/api/auth/me").set("Authorization", `Bearer ${oldSession.body.data.token}`)).status).toBe(401);
+    expect((await request(app).post("/api/auth/login").send({ email, password: PASSWORD })).status).toBe(401);
+    const newLogin = await request(app).post("/api/auth/login").send({ email, password: "NewOtpPassword123" });
+    expect(newLogin.status).toBe(200);
+    expect((await request(app).post("/api/auth/login/verify").send({ challengeId: newLogin.body.data.challengeId, otp: lastEmail().otp })).status).toBe(200);
+  });
+
+  it("issues at most one JWT for concurrent verification of the same login OTP", async () => {
+    await database.db.insert(users).values({ full_name: "OTP Login User", email, password_hash: await bcrypt.hash(PASSWORD, 4), email_verified_at: new Date() });
+    const challenge = await request(app).post("/api/auth/login").send({ email, password: PASSWORD });
+    const otp = lastEmail().otp;
+    const results = await Promise.all([
+      request(app).post("/api/auth/login/verify").send({ challengeId: challenge.body.data.challengeId, otp }),
+      request(app).post("/api/auth/login/verify").send({ challengeId: challenge.body.data.challengeId, otp }),
+    ]);
+    expect(results.filter((result) => result.status === 200)).toHaveLength(1);
+    expect(results.filter((result) => result.status === 400)).toHaveLength(1);
   });
 
   it("stores only OTP hashes and keeps challenges purpose-bound, expiring and single-use", async () => {

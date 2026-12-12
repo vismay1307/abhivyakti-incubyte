@@ -98,8 +98,9 @@ describe("AuthProvider", () => {
 
   it("should authenticate a user after successful login", async () => {
     vi.mocked(loginUser).mockResolvedValue({
-      token: "mock-token",
-      user: mockUser,
+      challengeId: "challenge-123",
+      email: mockUser.email,
+      purpose: "login",
     });
 
     const { Wrapper } = createWrapper();
@@ -112,6 +113,9 @@ describe("AuthProvider", () => {
     await act(async () => {
       await result.current.login(credentials);
     });
+
+    expect(result.current.user).toBeNull();
+    act(() => result.current.completeLogin({ token: "mock-token", user: mockUser }));
 
     expect(result.current.user).toEqual(mockUser);
 
@@ -124,10 +128,11 @@ describe("AuthProvider", () => {
     );
   });
 
-  it("should persist the JWT after login", async () => {
+  it("does not persist a JWT before OTP verification", async () => {
     vi.mocked(loginUser).mockResolvedValue({
-      token: "mock-token",
-      user: mockUser,
+      challengeId: "challenge-123",
+      email: mockUser.email,
+      purpose: "login",
     });
 
     const { Wrapper } = createWrapper();
@@ -141,13 +146,14 @@ describe("AuthProvider", () => {
       await result.current.login(credentials);
     });
 
-    expect(getToken()).toBe("mock-token");
+    expect(getToken()).toBeNull();
   });
 
   it("should pass credentials to the login API", async () => {
     vi.mocked(loginUser).mockResolvedValue({
-      token: "mock-token",
-      user: mockUser,
+      challengeId: "challenge-123",
+      email: mockUser.email,
+      purpose: "login",
     });
 
     const { Wrapper } = createWrapper();
@@ -168,11 +174,9 @@ describe("AuthProvider", () => {
 
   it("should support admin authentication", async () => {
     vi.mocked(loginUser).mockResolvedValue({
-      token: "admin-token",
-      user: {
-        ...mockUser,
-        role: "admin",
-      },
+      challengeId: "challenge-admin",
+      email: mockUser.email,
+      purpose: "login",
     });
 
     const { Wrapper } = createWrapper();
@@ -185,6 +189,8 @@ describe("AuthProvider", () => {
     await act(async () => {
       await result.current.login(credentials);
     });
+
+    act(() => result.current.completeLogin({ token: "admin-token", user: { ...mockUser, role: "admin" } }));
 
     expect(result.current.user?.role).toBe(
       "admin"
@@ -220,8 +226,9 @@ describe("AuthProvider", () => {
 
   it("should clear authentication state during logout", async () => {
     vi.mocked(loginUser).mockResolvedValue({
-      token: "mock-token",
-      user: mockUser,
+      challengeId: "challenge-123",
+      email: mockUser.email,
+      purpose: "login",
     });
 
     const { Wrapper } = createWrapper();
@@ -310,8 +317,9 @@ describe("AuthProvider", () => {
 
   it("should not authenticate when token storage fails", async () => {
     vi.mocked(loginUser).mockResolvedValue({
-      token: "mock-token",
-      user: mockUser,
+      challengeId: "challenge-123",
+      email: mockUser.email,
+      purpose: "login",
     });
 
     vi.spyOn(
@@ -329,9 +337,8 @@ describe("AuthProvider", () => {
     );
 
     await act(async () => {
-      await expect(
-        result.current.login(credentials)
-      ).rejects.toThrow("Storage unavailable");
+      await result.current.login(credentials);
+      expect(() => result.current.completeLogin({ token: "mock-token", user: mockUser })).toThrow("Storage unavailable");
     });
 
     expect(result.current.user).toBeNull();

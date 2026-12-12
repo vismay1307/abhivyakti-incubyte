@@ -41,7 +41,7 @@ describe("OTP password recovery", () => {
 
     await user.type(screen.getByLabelText(/^email address$/i), "person@example.com");
     await user.click(screen.getByRole("button", { name: /send code|send otp/i }));
-    expect(await screen.findByLabelText(/verification code digit/i)).toBeInTheDocument();
+    expect(await screen.findAllByLabelText(/verification code digit/i)).toHaveLength(6);
     expect(screen.queryByRole("link", { name: /reset password/i })).not.toBeInTheDocument();
 
     const digits = screen.getAllByRole("textbox", { name: /verification code digit/i });

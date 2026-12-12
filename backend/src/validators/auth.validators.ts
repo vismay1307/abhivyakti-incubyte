@@ -66,6 +66,13 @@ export const resetPasswordSchema = z
   })
   .strict();
 
+export const otpChallengeSchema = z.object({
+  challengeId: z.string().uuid(),
+  otp: z.string().regex(/^\d{6}$/, "Code must contain exactly six digits"),
+}).strict();
+
+export const challengeIdSchema = z.object({ challengeId: z.string().uuid() }).strict();
+
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export type ForgotPasswordInput = z.infer<

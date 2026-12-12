@@ -32,6 +32,7 @@ import type {
   AuthUser,
   AuthStatus,
   LoginRequest,
+  LoginData,
 } from "../types/auth.types";
 
 type AuthProviderProps = {
@@ -214,26 +215,18 @@ useEffect(() => {
 
   const login = useCallback(
     async (credentials: LoginRequest) => {
-      const version = ++sessionVersion.current;
-
-      const result = await loginUser(credentials);
-
-      if (version !== sessionVersion.current) {
-        return;
-      }
-
-      saveToken(result.token);
-
-      logoutFailed.current = false;
-
-      clearPrivateData();
-
-      setUser(result.user);
-
-      setStatus("authenticated");
-    },
-    [clearPrivateData]
+      return loginUser(credentials);
+    }, []
   );
+
+  const completeLogin = useCallback((result: LoginData) => {
+    sessionVersion.current += 1;
+    saveToken(result.token);
+    logoutFailed.current = false;
+    clearPrivateData();
+    setUser(result.user);
+    setStatus("authenticated");
+  }, [clearPrivateData]);
 
   const value = useMemo(
     () => ({
@@ -249,6 +242,8 @@ useEffect(() => {
 
       login,
 
+      completeLogin,
+
       logout,
 
       retrySession,
@@ -257,6 +252,7 @@ useEffect(() => {
       user,
       status,
       login,
+      completeLogin,
       logout,
       retrySession,
     ]

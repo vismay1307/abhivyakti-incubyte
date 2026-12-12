@@ -28,16 +28,26 @@ export interface LoginData {
   user: User;
 }
 
+export interface OtpChallenge {
+  challengeId: string;
+  email?: string;
+  purpose?: "registration" | "login" | "password_reset";
+}
+
+export interface LoginChallenge extends OtpChallenge {
+  purpose: "registration" | "login";
+}
+
 export interface RegisterResponse {
   success: true;
   message: string;
-  data: User;
+  data: OtpChallenge;
 }
 
 export interface LoginResponse {
   success: true;
   message: string;
-  data: LoginData;
+  data: LoginChallenge;
 }
 
 export interface AuthMeResponse {

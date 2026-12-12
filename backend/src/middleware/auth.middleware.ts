@@ -69,12 +69,13 @@ export const createAuthenticate = (
   }
 
   try {
-    const user = await userRepository.findById(payload.userId);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.userId);
+    const user = isUuid ? await userRepository.findById(payload.userId) : null;
 
     // Preserve pre-version JWT compatibility for synthetic legacy identities.
     if (
       (user && (
-        user.session_version !== payload.sessionVersion ||
+        user.token_version !== payload.sessionVersion ||
         user.role !== payload.role
       )) ||
       (!user && payload.sessionVersion !== 0)
