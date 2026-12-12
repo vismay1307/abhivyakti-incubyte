@@ -1,9 +1,8 @@
 import {
   useMutation,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
-
-import type { QueryClient } from "@tanstack/react-query";
 
 import {
   createEvent,
@@ -15,7 +14,9 @@ import {
 import { eventQueryKeys } from "../api/event-query-keys";
 import { bookingQueryKeys } from "../api/booking-query-keys";
 
-import { getHttpStatus } from "../utils/api-error";
+import {
+  shouldRefreshEventsAfterError,
+} from "../utils/admin-mutation-error";
 
 import type {
   UpdateEventRequest,
@@ -31,15 +32,17 @@ interface AddEventSeatsInput {
   seats: number;
 }
 
+// Refresh upcoming and filtered event queries.
 function refreshEvents(queryClient: QueryClient) {
   return queryClient.invalidateQueries({
     queryKey: eventQueryKeys.all,
   });
 }
 
+// Refresh events and booking history after event updates.
 async function refreshEventsAndBookings(
   queryClient: QueryClient
-) {
+): Promise<void> {
   await Promise.all([
     refreshEvents(queryClient),
 
@@ -49,17 +52,17 @@ async function refreshEventsAndBookings(
   ]);
 }
 
-function shouldRefreshAfterError(error: unknown) {
-  const status = getHttpStatus(error);
-
-  return (
-    status === undefined ||
-    status >= 500 ||
-    status === 404 ||
-    status === 409
-  );
+// Refresh event data after uncertain outcomes or conflicts.
+async function refreshEventsAfterError(
+  queryClient: QueryClient,
+  error: unknown
+): Promise<void> {
+  if (shouldRefreshEventsAfterError(error)) {
+    await refreshEvents(queryClient);
+  }
 }
 
+// Create Event
 export function useCreateEvent() {
   const queryClient = useQueryClient();
 
@@ -70,14 +73,12 @@ export function useCreateEvent() {
 
     onSuccess: () => refreshEvents(queryClient),
 
-    onError: async (error) => {
-      if (shouldRefreshAfterError(error)) {
-        await refreshEvents(queryClient);
-      }
-    },
+    onError: (error) =>
+      refreshEventsAfterError(queryClient, error),
   });
 }
 
+// Update Event
 export function useUpdateEvent() {
   const queryClient = useQueryClient();
 
@@ -94,13 +95,14 @@ export function useUpdateEvent() {
       refreshEventsAndBookings(queryClient),
 
     onError: async (error) => {
-      if (shouldRefreshAfterError(error)) {
+      if (shouldRefreshEventsAfterError(error)) {
         await refreshEventsAndBookings(queryClient);
       }
     },
   });
 }
 
+// Delete Event
 export function useDeleteEvent() {
   const queryClient = useQueryClient();
 
@@ -111,14 +113,12 @@ export function useDeleteEvent() {
 
     onSuccess: () => refreshEvents(queryClient),
 
-    onError: async (error) => {
-      if (shouldRefreshAfterError(error)) {
-        await refreshEvents(queryClient);
-      }
-    },
+    onError: (error) =>
+      refreshEventsAfterError(queryClient, error),
   });
 }
 
+// Add Event Seats
 export function useAddEventSeats() {
   const queryClient = useQueryClient();
 
@@ -133,10 +133,7 @@ export function useAddEventSeats() {
 
     onSuccess: () => refreshEvents(queryClient),
 
-    onError: async (error) => {
-      if (shouldRefreshAfterError(error)) {
-        await refreshEvents(queryClient);
-      }
-    },
+    onError: (error) =>
+      refreshEventsAfterError(queryClient, error),
   });
 }
