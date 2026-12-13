@@ -24,7 +24,12 @@
 - [GitHub Commit History](#github-commit-history)
 
 ---
+## Project Links
 
+- **GitHub Repository:** [Abhivyakti — Source Code](https://github.com/vismay1307/abhivyakti-incubyte)
+- **Live Demo:** [Abhivyakti — Live Frontend Preview](https://abhivyakti-incubyte-t8j6.vercel.app/)
+
+---
 ## Before We Begin — A Note of Gratitude
 
 Before introducing my project, its features, or the commands to run it locally, I would like to express my gratitude to Incubyte.
