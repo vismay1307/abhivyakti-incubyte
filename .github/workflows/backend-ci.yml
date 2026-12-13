@@ -135,9 +135,6 @@ jobs:
       - name: Run database migrations
         run: npm run db:migrate
 
-      # 10. Temporary diagnostic test
-      - name: Verify event deletion with booking history
-        run: npx vitest run tests/integration/events/delete-with-bookings.test.ts
 
       # 11. Run complete backend test suite
       - name: Run tests with coverage
