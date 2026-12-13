@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320">
+  <defs>
+    <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse">
+      <path d="M45 0H0V45" fill="none" stroke="#CBC2AD" stroke-opacity=".25"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="320" rx="16" fill="#F8F4E8"/>
+  <rect width="1000" height="320" rx="16" fill="url(#grid)"/>
+
+  <rect x="30" y="30" width="940" height="260" rx="16"
+        fill="none" stroke="#CBC2AD"/>
+
+  <rect x="60" y="60" width="9" height="200" rx="4" fill="#F5B653"/>
+
+  <g font-family="Arial, sans-serif">
+    <text x="95" y="90" font-size="14" letter-spacing="4" fill="#82745D">
+      AN INCUBYTE TDD KATA
+    </text>
+
+    <text x="90" y="170" font-size="72" font-weight="bold" fill="#27251F">
+      Abhivyakti.
+    </text>
+
+    <text x="95" y="208" font-size="23" fill="#62594B">
+      Event Ticket Booking System
+    </text>
+
+    <text x="95" y="255" font-size="16" fill="#82745D">
+      Built with intention. Tested with discipline.
+    </text>
+  </g>
+
+  <g transform="translate(770 110) rotate(-12 70 45)">
+    <rect width="140" height="90" rx="10" fill="#F5B653" stroke="#E39448"/>
+    <circle cx="0" cy="45" r="12" fill="#F8F4E8"/>
+    <circle cx="140" cy="45" r="12" fill="#F8F4E8"/>
+    <path d="M100 8V82" stroke="#27251F" stroke-dasharray="5 5"/>
+    <path d="M20 28H80 M20 45H65 M20 62H80"
+          stroke="#27251F" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
