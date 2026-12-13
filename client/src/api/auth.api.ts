@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse, AuthMeResponse, LoginData, AuthClaims, OtpChallenge } from "../types/auth.types";
+import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse, AuthMeResponse, LoginData, User, OtpChallenge } from "../types/auth.types";
 
 export async function registerUser(input: RegisterRequest): Promise<OtpChallenge> {
   const response = await apiClient.post<RegisterResponse>("/auth/register", { name: input.name, email: input.email, password: input.password });
@@ -40,7 +40,17 @@ export async function resetPasswordWithToken(input: { token: string; password: s
   await apiClient.post("/auth/reset-password", input);
 }
 
-export async function getCurrentUser(token: string): Promise<AuthClaims> {
-  const response = await apiClient.get<AuthMeResponse>("/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+export async function getCurrentUser(
+  token: string
+): Promise<User> {
+  const response = await apiClient.get<AuthMeResponse>(
+    "/auth/me",
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
   return response.data.data;
 }

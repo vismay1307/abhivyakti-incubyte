@@ -68,11 +68,30 @@ export class AuthController {
     } catch (error) { next(error); }
   };
 
-  me = (req: Request, res: Response, next: NextFunction): void => {
+  me = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
     if (!req.user) {
-      next(new AppError(401, "UNAUTHORIZED", "Authentication required"));
-      return;
+      throw new AppError(
+        401,
+        "UNAUTHORIZED",
+        "Authentication required"
+      );
     }
-    res.status(200).json({ success: true, data: req.user });
-  };
+
+    const user = await this.otpAuthService.getCurrentUser(
+      req.user.userId
+    );
+
+    res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 }

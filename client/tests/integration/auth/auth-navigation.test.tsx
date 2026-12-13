@@ -70,14 +70,19 @@ describe("Authentication Navigation", () => {
     ).toBeInTheDocument();
   });
 
-  it("should display the customer role", () => {
-    renderNavigation();
+it("should display the customer role", () => {
+  renderNavigation();
 
-    expect(
-      screen.getByText("Customer account")
-    ).toBeInTheDocument();
-  });
+  expect(
+    screen.getByText("Customer", {
+      exact: true,
+    })
+  ).toBeInTheDocument();
 
+  expect(
+    screen.queryByText("Customer account")
+  ).not.toBeInTheDocument();
+});
   it("should display a fallback name after session restoration", () => {
     renderNavigation({
       user: {
@@ -118,19 +123,24 @@ describe("Authentication Navigation", () => {
     ).toHaveAttribute("href", "/admin");
   });
 
-  it("should display the admin role", () => {
-    renderNavigation({
-      user: {
-        ...customer,
-        role: "admin",
-      },
-    });
-
-    expect(
-      screen.getByText("Admin account")
-    ).toBeInTheDocument();
+ it("should display the admin role", () => {
+  renderNavigation({
+    user: {
+      ...customer,
+      role: "admin",
+    },
   });
 
+  expect(
+    screen.getByText("Admin", {
+      exact: true,
+    })
+  ).toBeInTheDocument();
+
+  expect(
+    screen.queryByText("Admin account")
+  ).not.toBeInTheDocument();
+});
   it("should call logout when the logout button is clicked", async () => {
     const user = userEvent.setup();
 
@@ -237,4 +247,16 @@ describe("Authentication Navigation", () => {
       ).toBeInTheDocument();
     }
   );
+  it("should display a fallback name when the user name is missing", () => {
+  renderNavigation({
+    user: {
+      id: "customer-123",
+      role: "customer",
+    },
+  });
+
+  expect(
+    screen.getByTitle("Customer")
+  ).toHaveTextContent("Customer");
+});
 });

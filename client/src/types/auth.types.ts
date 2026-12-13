@@ -52,7 +52,7 @@ export interface LoginResponse {
 
 export interface AuthMeResponse {
   success: true;
-  data: AuthClaims;
+  data: User;
 }
 
 export interface AuthUser {

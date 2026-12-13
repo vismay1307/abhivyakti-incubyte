@@ -23,7 +23,26 @@ const ticketPriceSchema = z
       message: "Ticket price must have at most two decimal places",
     }
   );
+// Event date must contain a valid timezone
+// and must be strictly in the future.
+const eventDateSchema = z
+  .iso.datetime({
+    offset: true,
+  })
+  .refine(
+    (value) => {
+      const timestamp = new Date(value).getTime();
 
+      return (
+        Number.isFinite(timestamp) &&
+        timestamp > Date.now()
+      );
+    },
+    {
+      message:
+        "Event date and time must be in the future",
+    }
+  );
 // ==========================================
 // CREATE EVENT
 // ==========================================
@@ -38,9 +57,7 @@ export const createEventSchema = z
 
     category: z.string().trim().min(1).max(100),
 
-    eventDate: z.iso.datetime({
-      offset: true,
-    }),
+    eventDate: eventDateSchema,
 
     ticketPrice: ticketPriceSchema,
 

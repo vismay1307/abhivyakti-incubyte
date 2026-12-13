@@ -106,16 +106,13 @@ export function AuthProvider({
       const version = ++sessionVersion.current;
 
       try {
-        const claims = await getCurrentUser(token);
+        const currentUser = await getCurrentUser(token);
 
         if (version !== sessionVersion.current) {
           return;
         }
 
-        setUser({
-          id: claims.userId,
-          role: claims.role,
-        });
+        setUser(currentUser);
 
         setStatus("authenticated");
       } catch (error) {
