@@ -1,13 +1,15 @@
 import {
   Routes,
   Route,
-  Navigate,
 } from "react-router-dom";
 
 // Layouts
 import { MainLayout } from "../layouts/MainLayout";
 import { AuthLayout } from "../layouts/AuthLayout";
 import { AdminLayout } from "../layouts/AdminLayout";
+
+// Public pages
+import { LandingPage } from "../pages/landing/LandingPage";
 
 // Authentication pages
 import { LoginPage } from "../pages/auth/LoginPage";
@@ -37,15 +39,15 @@ export function AppRoutes() {
   return (
     <Routes>
 
-      {/* Default route */}
+      {/* Public landing page */}
+
       <Route
         path="/"
-        element={
-          <Navigate to="/events" replace />
-        }
+        element={<LandingPage />}
       />
 
       {/* Guest-only routes */}
+
       <Route element={<GuestRoute />}>
 
         <Route element={<AuthLayout />}>
@@ -70,6 +72,7 @@ export function AppRoutes() {
       </Route>
 
       {/* Authenticated user routes */}
+
       <Route element={<ProtectedRoute />}>
 
         <Route element={<MainLayout />}>
@@ -89,6 +92,7 @@ export function AppRoutes() {
       </Route>
 
       {/* Admin-only routes */}
+
       <Route element={<AdminRoute />}>
 
         <Route
@@ -121,6 +125,7 @@ export function AppRoutes() {
       </Route>
 
       {/* Error pages */}
+
       <Route
         path="/forbidden"
         element={<ForbiddenPage />}
