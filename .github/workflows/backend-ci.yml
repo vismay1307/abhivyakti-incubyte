@@ -75,22 +75,41 @@ jobs:
       ADMIN_PASSWORD: CiAdminPassword123!
 
     steps:
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Match local Node.js version
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "22.17.0"
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
+      # 3. Match local npm version
+      - name: Match local npm version
+        run: npm install -g npm@11.4.2
+
+      # 4. Verify runtime versions
+      - name: Verify runtime versions
+        run: |
+          node --version
+          npm --version
+
+      # 5. Install dependencies
       - name: Install dependencies
         run: npm ci
 
+      # 6. Verify installed dependency versions
+      - name: Verify dependency versions
+        run: npm ls drizzle-orm pg vitest
+
+      # 7. TypeScript typecheck
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      # 8. Ensure isolated test database
       - name: Verify database isolation
         run: |
           node --input-type=module -e '
@@ -112,15 +131,23 @@ jobs:
             console.log("Database isolation verified");
           '
 
+      # 9. Apply migrations to fresh test database
       - name: Run database migrations
         run: npm run db:migrate
 
+      # 10. Temporary diagnostic test
+      - name: Verify event deletion with booking history
+        run: npx vitest run tests/integration/events/delete-with-bookings.test.ts
+
+      # 11. Run complete backend test suite
       - name: Run tests with coverage
         run: npm run test:coverage
 
+      # 12. Verify production build
       - name: Build backend
         run: npm run build
 
+      # 13. Upload coverage report
       - name: Upload backend coverage
         if: always()
         uses: actions/upload-artifact@v4
@@ -130,6 +157,7 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      # 14. Upload compiled backend
       - name: Upload backend build
         uses: actions/upload-artifact@v4
         with:
