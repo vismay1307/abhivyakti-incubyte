@@ -1,10 +1,29 @@
 import { describe, it, expect } from "vitest";
-import { screen, within, waitFor } from "@testing-library/react";
+
+import {
+  render,
+  screen,
+  within,
+  waitFor,
+} from "@testing-library/react";
+
 import userEvent from "@testing-library/user-event";
 
-import { LandingPage } from "../../../src/pages/landing/LandingPage";
-import { renderWithProviders } from "../../utils/renderWithProviders";
+import { MemoryRouter } from "react-router-dom";
 
+import { AppProviders } from "../../../src/providers/AppProviders";
+
+import { LandingPage } from "../../../src/pages/landing/LandingPage";
+
+function renderWithProviders(component: React.ReactElement) {
+  return render(
+    <MemoryRouter>
+      <AppProviders>
+        {component}
+      </AppProviders>
+    </MemoryRouter>
+  );
+}
 describe("LandingPage", () => {
   describe("Navbar", () => {
     it("should display the Abhivyakti brand", () => {
@@ -172,21 +191,18 @@ describe("LandingPage", () => {
       );
     });
 
-    it("should display the developer's LinkedIn profile link", () => {
-      renderWithProviders(<LandingPage />);
+it("should display the developer's LinkedIn profile link", () => {
+  renderWithProviders(<LandingPage />);
 
-      expect(
-        screen.getByRole("link", {
-          name: /linkedin profile/i,
-        })
-      ).toHaveAttribute(
-        "href",
-        expect.stringMatching(
-          /^https:\/\/www\.linkedin\.com\/in\/[^/]+/
-        )
-      );
-    });
-
+  expect(
+    screen.getByRole("link", {
+      name: /linkedin profile/i,
+    })
+  ).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/vismay-thakkar-03536a254/"
+  );
+});
     it("should open LinkedIn safely in a new tab", () => {
       renderWithProviders(<LandingPage />);
 
