@@ -38,6 +38,45 @@ export type EventResponse = {
   updatedAt: string;
 };
 
+// Keep database diagnostics safe for CI logs: never include SQL or parameters.
+const getDatabaseErrorDiagnostics = (error: unknown) => {
+  const causes: Array<{
+    name?: string;
+    code?: string;
+    constraint?: string;
+  }> = [];
+  const seen = new Set<object>();
+  let current: unknown = error;
+
+  while (
+    typeof current === "object" &&
+    current !== null &&
+    !seen.has(current) &&
+    causes.length < 5
+  ) {
+    seen.add(current);
+    const item: { name?: string; code?: string; constraint?: string } = {};
+
+    if ("name" in current && typeof current.name === "string") {
+      item.name = current.name;
+    }
+    if ("code" in current && typeof current.code === "string") {
+      item.code = current.code;
+    }
+    if (
+      "constraint" in current &&
+      typeof current.constraint === "string"
+    ) {
+      item.constraint = current.constraint;
+    }
+
+    causes.push(item);
+    current = "cause" in current ? current.cause : undefined;
+  }
+
+  return causes;
+};
+
 // Convert database fields into API response fields
 const toEventResponse = (
   event: Event
@@ -220,6 +259,10 @@ async deleteEvent(id: string): Promise<void> {
         "Cannot delete an event with existing bookings"
       );
     }
+
+    console.error("Event deletion database error", {
+      causes: getDatabaseErrorDiagnostics(error),
+    });
 
     throw error;
   }
