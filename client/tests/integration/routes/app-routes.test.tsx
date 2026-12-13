@@ -79,7 +79,7 @@ function renderRoute(
 
 describe("Application Routing", () => {
   // Mock the events API because EventsPage
-  // now fetches upcoming events on mount.
+  // fetches upcoming events on mount.
   beforeEach(() => {
     server.use(
       http.get(
@@ -93,8 +93,71 @@ describe("Application Routing", () => {
     );
   });
 
-  it("should redirect authenticated users from home to events", () => {
-    renderRoute("/");
+  // ==========================================
+  // Public Landing Page
+  // ==========================================
+
+  it("should render the landing page for guests", () => {
+    renderRoute("/", "guest");
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /life happens beyond the screen/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should render the landing page for authenticated customers", () => {
+    renderRoute("/", "customer");
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /life happens beyond the screen/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should render the landing page for authenticated admins", () => {
+    renderRoute("/", "admin");
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /life happens beyond the screen/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should navigate guests to login when Get Started is clicked", async () => {
+    const user = userEvent.setup();
+
+    renderRoute("/", "guest");
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /get started/i,
+      })
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Welcome back",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should navigate authenticated customers to events when Get Started is clicked", async () => {
+    const user = userEvent.setup();
+
+    renderRoute("/", "customer");
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /get started/i,
+      })
+    );
 
     expect(
       screen.getByRole("heading", {
@@ -102,6 +165,46 @@ describe("Application Routing", () => {
       })
     ).toBeInTheDocument();
   });
+
+  it("should navigate guests to login when Explore Events is clicked", async () => {
+    const user = userEvent.setup();
+
+    renderRoute("/", "guest");
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /explore events/i,
+      })
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Welcome back",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("should navigate authenticated customers to events when Explore Events is clicked", async () => {
+    const user = userEvent.setup();
+
+    renderRoute("/", "customer");
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /explore events/i,
+      })
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Discover Events",
+      })
+    ).toBeInTheDocument();
+  });
+
+  // ==========================================
+  // Event Discovery
+  // ==========================================
 
   it("should render the events page", () => {
     renderRoute("/events");
@@ -112,6 +215,10 @@ describe("Application Routing", () => {
       })
     ).toBeInTheDocument();
   });
+
+  // ==========================================
+  // Authentication Routes
+  // ==========================================
 
   it("should render the login page for guests", () => {
     renderRoute("/login", "guest");
@@ -145,6 +252,7 @@ describe("Application Routing", () => {
 
   it("should navigate from Login to Forgot Password", async () => {
     const user = userEvent.setup();
+
     renderRoute("/login", "guest");
 
     await user.click(
@@ -160,37 +268,46 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
-it("should render the my bookings page and fetch booking history", async () => {
-  const fetchBookings = vi.fn();
+  // ==========================================
+  // Booking Routes
+  // ==========================================
 
-  server.use(
-    http.get(
-      `${env.VITE_API_URL}/bookings/me`,
-      () => {
-        fetchBookings();
+  it("should render the my bookings page and fetch booking history", async () => {
+    const fetchBookings = vi.fn();
 
-        return HttpResponse.json({
-          success: true,
-          data: [],
-        });
-      }
-    )
-  );
+    server.use(
+      http.get(
+        `${env.VITE_API_URL}/bookings/me`,
+        () => {
+          fetchBookings();
 
-  renderRoute("/my-bookings");
+          return HttpResponse.json({
+            success: true,
+            data: [],
+          });
+        }
+      )
+    );
 
-  expect(
-    screen.getByRole("heading", {
-      name: "My Bookings",
-    })
-  ).toBeInTheDocument();
+    renderRoute("/my-bookings");
 
-  expect(
-    await screen.findByText("No bookings yet")
-  ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "My Bookings",
+      })
+    ).toBeInTheDocument();
 
-  expect(fetchBookings).toHaveBeenCalledOnce();
-});
+    expect(
+      await screen.findByText("No bookings yet")
+    ).toBeInTheDocument();
+
+    expect(fetchBookings).toHaveBeenCalledOnce();
+  });
+
+  // ==========================================
+  // Admin Routes
+  // ==========================================
+
   it("should render the admin dashboard", () => {
     renderRoute("/admin", "admin");
 
@@ -234,6 +351,10 @@ it("should render the my bookings page and fetch booking history", async () => {
     ).toBeInTheDocument();
   });
 
+  // ==========================================
+  // Error Pages
+  // ==========================================
+
   it("should render the not found page", () => {
     renderRoute("/unknown");
 
@@ -243,6 +364,10 @@ it("should render the my bookings page and fetch booking history", async () => {
       })
     ).toBeInTheDocument();
   });
+
+  // ==========================================
+  // Main Navigation
+  // ==========================================
 
   it("should display the main navigation", () => {
     renderRoute("/events");
@@ -298,6 +423,10 @@ it("should render the my bookings page and fetch booking history", async () => {
       })
     ).toBeInTheDocument();
   });
+
+  // ==========================================
+  // Route Guards and Authorization
+  // ==========================================
 
   it("should redirect guests from protected pages to login", () => {
     renderRoute("/events", "guest");
