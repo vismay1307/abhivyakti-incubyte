@@ -88,9 +88,7 @@ export function AuthNavigation() {
             </p>
 
             <p className="text-xs text-muted-foreground">
-              {isAdmin
-                ? "Admin account"
-                : "Customer account"}
+              {isAdmin ? "Admin" : "Customer"}
             </p>
           </div>
         </div>
