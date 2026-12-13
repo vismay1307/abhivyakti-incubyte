@@ -28,8 +28,32 @@ const localDateTimeSchema = z
     }
 
     return date.toISOString().slice(0, 16) === value;
-  }, "Enter a valid event date and time");
+  }, "Enter a valid event date and time")
+  .refine((value) => {
+    // Invalid formats are handled by earlier validations.
+    if (
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+    ) {
+      return true;
+    }
 
+    const calendarDate = new Date(`${value}:00.000Z`);
+
+    if (
+      !Number.isFinite(calendarDate.getTime()) ||
+      calendarDate.toISOString().slice(0, 16) !== value
+    ) {
+      return true;
+    }
+
+    // Interpret the selected date and time as IST.
+    const eventTimestamp = new Date(
+      `${value}:00+05:30`
+    ).getTime();
+
+    // Event must be strictly in the future.
+    return eventTimestamp > Date.now();
+  }, "Event date and time must be in the future");
 export const eventFormSchema = z
   .object({
     eventCode: z
