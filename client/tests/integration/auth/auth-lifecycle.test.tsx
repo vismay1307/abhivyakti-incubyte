@@ -51,7 +51,15 @@ function mockSession(
       HttpResponse.json({
         success: true,
         data: {
-          userId: "user-123",
+          id: "user-123",
+          name:
+            role === "admin"
+              ? "System Admin"
+              : "Test Customer",
+          email:
+            role === "admin"
+              ? "admin@example.com"
+              : "customer@example.com",
           role,
         },
       })
@@ -101,41 +109,52 @@ describe("Authentication Lifecycle", () => {
     );
   });
 
-  it("should restore a customer session on application mount", async () => {
-    saveToken("valid-token");
+it("should restore a customer session and name on application mount", async () => {
+  saveToken("valid-token");
 
-    mockSession();
+  mockSession();
 
-    renderApplication();
+  renderApplication();
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Discover Events",
-      })
-    ).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", {
+      name: "Discover Events",
+    })
+  ).toBeInTheDocument();
 
-    expect(getToken()).toBe("valid-token");
+  expect(
+    screen.getByText("Test Customer")
+  ).toBeInTheDocument();
 
-    expect(
-      screen.getByRole("button", {
-        name: "Logout",
-      })
-    ).toBeInTheDocument();
-  });
+  expect(getToken()).toBe("valid-token");
 
-  it("should restore an admin session", async () => {
-    saveToken("admin-token");
+  expect(
+    screen.getByRole("button", {
+      name: "Logout",
+    })
+  ).toBeInTheDocument();
+});
 
-    mockSession("admin");
+it("should restore an admin session and name on application mount", async () => {
+  saveToken("admin-token");
 
-    renderApplication("/admin");
+  mockSession("admin");
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Admin Dashboard",
-      })
-    ).toBeInTheDocument();
-  });
+  renderApplication("/admin");
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "Admin Dashboard",
+    })
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByText("System Admin")
+  ).toBeInTheDocument();
+
+  expect(getToken()).toBe("admin-token");
+});
+
 
   it("should reject expired sessions during application startup", async () => {
     saveToken("expired-token");

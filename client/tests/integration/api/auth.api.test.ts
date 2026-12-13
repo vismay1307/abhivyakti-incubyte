@@ -171,36 +171,29 @@ describe("Authentication API", () => {
     });
   });
 
-  it("should retrieve the current authenticated identity", async () => {
-    server.use(
-      http.get(
-        `${BASE_URL}/auth/me`,
-        ({ request }) => {
-          expect(
-            request.headers.get("Authorization")
-          ).toBe("Bearer mock-jwt-token");
+it("should retrieve the complete authenticated user profile", async () => {
+  server.use(
+    http.get(
+      `${BASE_URL}/auth/me`,
+      ({ request }) => {
+        expect(
+          request.headers.get("Authorization")
+        ).toBe("Bearer mock-jwt-token");
 
-          return HttpResponse.json({
-            success: true,
-            data: {
-              userId: mockUser.id,
-              role: mockUser.role,
-            },
-          });
-        }
-      )
-    );
+        return HttpResponse.json({
+          success: true,
+          data: mockUser,
+        });
+      }
+    )
+  );
 
-    const result = await getCurrentUser(
-      "mock-jwt-token"
-    );
+  const result = await getCurrentUser(
+    "mock-jwt-token"
+  );
 
-    expect(result).toEqual({
-      userId: mockUser.id,
-      role: "customer",
-    });
-  });
-
+  expect(result).toEqual(mockUser);
+});
   it("should propagate expired token errors", async () => {
     server.use(
       http.get(
