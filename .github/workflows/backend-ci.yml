@@ -1,0 +1,163 @@
+name: Backend CI
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_call:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend Quality Checks
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: event_booking_test
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd "pg_isready -U postgres -d event_booking_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+
+      PORT: 5000
+
+      DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/event_booking
+
+      TEST_DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/event_booking_test
+
+      JWT_SECRET: ci-only-jwt-secret-not-for-production-2026
+
+      JWT_EXPIRES_IN: 1d
+
+      CLIENT_URL: http://localhost:5173
+
+      OTP_SECRET: ci-only-otp-secret-not-for-production-2026
+
+      SMTP_HOST: localhost
+      SMTP_PORT: 2525
+      SMTP_SECURE: "false"
+      SMTP_USER: ci@example.com
+      SMTP_PASS: ci-test-password
+      SMTP_FROM: "Abhivyakti CI <ci@example.com>"
+
+      ADMIN_NAME: CI Admin
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: CiAdminPassword123!
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Match local Node.js version
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.17.0"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # 3. Match local npm version
+      - name: Match local npm version
+        run: npm install -g npm@11.4.2
+
+      # 4. Verify runtime versions
+      - name: Verify runtime versions
+        run: |
+          node --version
+          npm --version
+
+      # 5. Install dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # 6. Verify installed dependency versions
+      - name: Verify dependency versions
+        run: npm ls drizzle-orm pg vitest
+
+      # 7. TypeScript typecheck
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      # 8. Ensure isolated test database
+      - name: Verify database isolation
+        run: |
+          node --input-type=module -e '
+            const development = new URL(process.env.DATABASE_URL);
+            const test = new URL(process.env.TEST_DATABASE_URL);
+
+            if (process.env.NODE_ENV !== "test") {
+              throw new Error("CI must use test environment");
+            }
+
+            if (development.pathname === test.pathname) {
+              throw new Error("Test database must be isolated");
+            }
+
+            if (test.pathname !== "/event_booking_test") {
+              throw new Error("Unexpected test database");
+            }
+
+            console.log("Database isolation verified");
+          '
+
+      # 9. Apply migrations to fresh test database
+      - name: Run database migrations
+        run: npm run db:migrate
+
+
+      # 11. Run complete backend test suite
+      - name: Run tests with coverage
+        run: npm run test:coverage
+
+      # 12. Verify production build
+      - name: Build backend
+        run: npm run build
+
+      # 13. Upload coverage report
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          retention-days: 14
+          if-no-files-found: warn
+
+      # 14. Upload compiled backend
+      - name: Upload backend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-build
+          path: backend/dist/
+          retention-days: 7
