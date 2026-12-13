@@ -74,6 +74,19 @@ export class OtpAuthService {
       user: publicUser(user),
     };
   }
+  async getCurrentUser(userId: string) {
+  const user = await this.userRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError(
+      401,
+      "UNAUTHORIZED",
+      "User account no longer exists"
+    );
+  }
+
+  return publicUser(user);
+}
 
   async resend(challengeId: string) {
     const challenge = await this.challenges.findActive(challengeId);

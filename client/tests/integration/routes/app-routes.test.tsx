@@ -160,16 +160,37 @@ describe("Application Routing", () => {
     ).toBeInTheDocument();
   });
 
-  it("should render the my bookings page", () => {
-    renderRoute("/my-bookings");
+it("should render the my bookings page and fetch booking history", async () => {
+  const fetchBookings = vi.fn();
 
-    expect(
-      screen.getByRole("heading", {
-        name: "My Bookings",
-      })
-    ).toBeInTheDocument();
-  });
+  server.use(
+    http.get(
+      `${env.VITE_API_URL}/bookings/me`,
+      () => {
+        fetchBookings();
 
+        return HttpResponse.json({
+          success: true,
+          data: [],
+        });
+      }
+    )
+  );
+
+  renderRoute("/my-bookings");
+
+  expect(
+    screen.getByRole("heading", {
+      name: "My Bookings",
+    })
+  ).toBeInTheDocument();
+
+  expect(
+    await screen.findByText("No bookings yet")
+  ).toBeInTheDocument();
+
+  expect(fetchBookings).toHaveBeenCalledOnce();
+});
   it("should render the admin dashboard", () => {
     renderRoute("/admin", "admin");
 

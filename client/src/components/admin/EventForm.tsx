@@ -53,20 +53,24 @@ export function EventForm({
 }: EventFormProps) {
   const submitting = useRef(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: {
-      errors,
-      isSubmitting,
-    },
-  } = useForm<EventFormData>({
-    resolver: zodResolver(eventFormSchema),
+const {
+  register,
+  handleSubmit,
+  trigger,
+  formState: {
+    errors,
+    isSubmitting,
+  },
+} = useForm<EventFormData>({
+  resolver: zodResolver(eventFormSchema),
 
-    defaultValues:
-      initialValues ?? defaultValues,
-  });
+  mode: "onSubmit",
 
+  reValidateMode: "onChange",
+
+  defaultValues:
+    initialValues ?? defaultValues,
+});
   const pending = isPending || isSubmitting;
 
   async function submitForm(data: EventFormData) {
@@ -92,16 +96,24 @@ export function EventForm({
 
   return (
     <form
-      noValidate
-      onSubmit={(event) => {
-        void handleSubmit(submitForm)(event);
-      }}
-      className="
-        space-y-6 rounded-xl
-        border border-border bg-card
-        p-5 sm:p-8
-      "
-    >
+  noValidate
+  onSubmit={(event) => {
+    void handleSubmit(
+      (data) => {
+        console.log("Form validation passed:", data);
+        return submitForm(data);
+      },
+      (errors) => {
+        console.error("Form validation failed:", errors);
+      }
+    )(event);
+  }}
+  className="
+    space-y-6 rounded-xl
+    border border-border bg-card
+    p-5 sm:p-8
+  "
+>
       <FormError message={errorMessage} />
 
       <fieldset
@@ -156,13 +168,17 @@ export function EventForm({
           />
 
           <div className="sm:col-span-2">
-            <FormField
-              id="event-date"
-              label="Event date and time (IST)"
-              type="datetime-local"
-              error={errors.eventDate?.message}
-              {...register("eventDate")}
-            />
+<FormField
+  id="event-date"
+  label="Event date and time (IST)"
+  type="datetime-local"
+  error={errors.eventDate?.message}
+  {...register("eventDate", {
+    onChange: async () => {
+      await trigger("eventDate");
+    },
+  })}
+/>
 
             <p className="mt-2 text-xs text-muted-foreground">
               Enter the event time in Indian Standard Time.

@@ -33,13 +33,27 @@ import {
 } from "../../../src/utils/token-storage";
 
 import type {
-  AuthClaims,
+  User,
 } from "../../../src/types/auth.types";
 
 vi.mock("../../../src/api/auth.api", () => ({
   getCurrentUser: vi.fn(),
   loginUser: vi.fn(),
 }));
+
+const mockCustomer: User = {
+  id: "user-123",
+  name: "Test Customer",
+  email: "customer@example.com",
+  role: "customer",
+};
+
+const mockAdmin: User = {
+  id: "admin-123",
+  name: "System Admin",
+  email: "admin@example.com",
+  role: "admin",
+};
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -87,7 +101,7 @@ describe("Authentication Persistence", () => {
     saveToken("stored-token");
 
     vi.mocked(getCurrentUser).mockImplementation(
-      () => new Promise<AuthClaims>(() => {})
+      () => new Promise<User>(() => {})
     );
 
     const { result } = renderHook(
@@ -105,10 +119,9 @@ describe("Authentication Persistence", () => {
   it("should verify the stored token using the backend", async () => {
     saveToken("stored-token");
 
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      userId: "user-123",
-      role: "customer",
-    });
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      mockCustomer
+    );
 
     const { result } = renderHook(
       () => useAuth(),
@@ -126,13 +139,12 @@ describe("Authentication Persistence", () => {
     ).toHaveBeenCalledWith("stored-token");
   });
 
-  it("should restore the authenticated identity", async () => {
+  it("should restore the complete authenticated customer profile", async () => {
     saveToken("stored-token");
 
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      userId: "user-123",
-      role: "customer",
-    });
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      mockCustomer
+    );
 
     const { result } = renderHook(
       () => useAuth(),
@@ -140,24 +152,26 @@ describe("Authentication Persistence", () => {
     );
 
     await waitFor(() => {
-      expect(result.current.user).toEqual({
-        id: "user-123",
-        role: "customer",
-      });
+      expect(result.current.user).toEqual(
+        mockCustomer
+      );
     });
 
     expect(
       result.current.isAuthenticated
     ).toBe(true);
+
+    expect(result.current.status).toBe(
+      "authenticated"
+    );
   });
 
-  it("should restore an admin session", async () => {
+  it("should restore the complete authenticated admin profile", async () => {
     saveToken("admin-token");
 
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      userId: "admin-123",
-      role: "admin",
-    });
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      mockAdmin
+    );
 
     const { result } = renderHook(
       () => useAuth(),
@@ -165,10 +179,18 @@ describe("Authentication Persistence", () => {
     );
 
     await waitFor(() => {
-      expect(result.current.user?.role).toBe(
-        "admin"
+      expect(result.current.user).toEqual(
+        mockAdmin
       );
     });
+
+    expect(
+      result.current.isAuthenticated
+    ).toBe(true);
+
+    expect(result.current.status).toBe(
+      "authenticated"
+    );
   });
 
   it("should remove an invalid or expired token", async () => {
@@ -251,10 +273,9 @@ describe("Authentication Persistence", () => {
       new Error("Network error")
     );
 
-    vi.mocked(getCurrentUser).mockResolvedValueOnce({
-      userId: "user-123",
-      role: "customer",
-    });
+    vi.mocked(getCurrentUser).mockResolvedValueOnce(
+      mockCustomer
+    );
 
     const { result } = renderHook(
       () => useAuth(),
@@ -274,18 +295,22 @@ describe("Authentication Persistence", () => {
     expect(result.current.status).toBe(
       "authenticated"
     );
+
+    expect(result.current.user).toEqual(
+      mockCustomer
+    );
   });
 
   it("should not restore a session after logout", async () => {
     saveToken("stored-token");
 
     let resolveSession!: (
-      value: AuthClaims
+      value: User
     ) => void;
 
     vi.mocked(getCurrentUser).mockImplementation(
       () =>
-        new Promise<AuthClaims>((resolve) => {
+        new Promise<User>((resolve) => {
           resolveSession = resolve;
         })
     );
@@ -295,7 +320,7 @@ describe("Authentication Persistence", () => {
       { wrapper: createWrapper() }
     );
 
-    // FIX: Wait until session verification actually starts.
+    // Wait until session verification actually starts.
     await waitFor(() => {
       expect(
         getCurrentUser
@@ -319,10 +344,7 @@ describe("Authentication Persistence", () => {
 
     // Complete the old verification request.
     await act(async () => {
-      resolveSession({
-        userId: "user-123",
-        role: "customer",
-      });
+      resolveSession(mockCustomer);
     });
 
     // The old response must not restore the session.
@@ -344,7 +366,7 @@ describe("Authentication Persistence", () => {
 
     vi.mocked(getCurrentUser).mockImplementation(
       () =>
-        new Promise<AuthClaims>(
+        new Promise<User>(
           (_, reject) => {
             rejectSession = reject;
           }
@@ -362,7 +384,7 @@ describe("Authentication Persistence", () => {
       { wrapper: createWrapper() }
     );
 
-    // FIX: Ensure the old verification request is pending
+    // Ensure the old verification request is pending
     // before starting a new login.
     await waitFor(() => {
       expect(
@@ -380,9 +402,16 @@ describe("Authentication Persistence", () => {
         email: "new@example.com",
         password: "Password123",
       });
-      result.current.completeLogin({ token: "new-token", user: {
-        id: "new-user", name: "New User", email: "new@example.com", role: "customer",
-      } });
+
+      result.current.completeLogin({
+        token: "new-token",
+        user: {
+          id: "new-user",
+          name: "New User",
+          email: "new@example.com",
+          role: "customer",
+        },
+      });
     });
 
     // Confirm that the new login succeeded.
@@ -438,7 +467,9 @@ describe("Authentication Persistence", () => {
       { wrapper: createWrapper() }
     );
 
-    let pendingLogin!: Promise<Awaited<ReturnType<typeof loginUser>>>;
+    let pendingLogin!: Promise<
+      Awaited<ReturnType<typeof loginUser>>
+    >;
 
     act(() => {
       pendingLogin = result.current.login({

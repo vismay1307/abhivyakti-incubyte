@@ -93,14 +93,13 @@ describe("Event Availability", () => {
   });
 
   it("should allow booking for free events with seats", () => {
-    expect(
-      getEventAvailability(
-        {
-          ...eventFixture,
-          ticketPrice: 0,
-        },
-        NOW
-      )
-    ).toBe("available");
-  });
+  const freeEvent = {
+    ...eventFixture,
+    ticketPrice: 0,
+  };
+
+  expect(
+    getEventAvailability(freeEvent, NOW)
+  ).toBe("available");
+});
 });

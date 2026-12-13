@@ -94,19 +94,72 @@ describe("OTP authentication workflows", () => {
     expect(after).toBe(before);
   });
 
-  it("requires OTP after password validation and only returns a JWT after login OTP verification", async () => {
-    await database.db.insert(users).values({ full_name: "OTP Login User", email, password_hash: await bcrypt.hash(PASSWORD, 4), email_verified_at: new Date() });
-    const challenge = await request(app).post("/api/auth/login").send({ email, password: PASSWORD });
-    expect(challenge.status).toBe(200);
-    expect(challenge.body.data).toMatchObject({ challengeId: expect.any(String) });
-    expect(challenge.body.data).not.toHaveProperty("token");
-    expect(sendOtpEmailMock).toHaveBeenCalledOnce();
-    expect(lastEmail().purpose).toBe("login");
-    const verified = await request(app).post("/api/auth/login/verify").send({ challengeId: challenge.body.data.challengeId, otp: lastEmail().otp });
-    expect(verified.status).toBe(200);
-    expect(verified.body.data.token).toEqual(expect.any(String));
-  });
+ it.each(["customer", "admin"] as const)(
+  "requires OTP before issuing a JWT and returns the complete %s profile",
+  async (role) => {
+    const [createdUser] = await database.db
+      .insert(users)
+      .values({
+        full_name: "OTP Login User",
+        email,
+        password_hash: await bcrypt.hash(PASSWORD, 4),
+        email_verified_at: new Date(),
+        role,
+      })
+      .returning();
 
+    const challenge = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email,
+        password: PASSWORD,
+      });
+
+    expect(challenge.status).toBe(200);
+
+    expect(challenge.body.data).toMatchObject({
+      challengeId: expect.any(String),
+    });
+
+    expect(challenge.body.data).not.toHaveProperty("token");
+
+    expect(sendOtpEmailMock).toHaveBeenCalledOnce();
+
+    expect(lastEmail().purpose).toBe("login");
+
+    const verified = await request(app)
+      .post("/api/auth/login/verify")
+      .send({
+        challengeId: challenge.body.data.challengeId,
+        otp: lastEmail().otp,
+      });
+
+    expect(verified.status).toBe(200);
+
+    expect(verified.body.data.token).toEqual(
+      expect.any(String)
+    );
+
+    const profile = await request(app)
+      .get("/api/auth/me")
+      .set(
+        "Authorization",
+        `Bearer ${verified.body.data.token}`
+      );
+
+    expect(profile.status).toBe(200);
+
+    expect(profile.body).toEqual({
+      success: true,
+      data: {
+        id: createdUser!.id,
+        name: "OTP Login User",
+        email,
+        role,
+      },
+    });
+  }
+);
   it("does not issue a login challenge for an incorrect password or unverified email", async () => {
     await database.db.insert(users).values({ full_name: "OTP Login User", email, password_hash: await bcrypt.hash(PASSWORD, 4), email_verified_at: null });
     const wrong = await request(app).post("/api/auth/login").send({ email, password: "WrongPassword123" });

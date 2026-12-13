@@ -101,9 +101,12 @@ describe("Admin Event Mutations", () => {
       await result.current.mutateAsync(eventInput);
     });
 
-    expect(createEvent).toHaveBeenCalledWith(
-      eventInput
-    );
+   expect(createEvent).toHaveBeenCalledWith(
+  eventInput,
+  expect.objectContaining({
+    client: expect.any(QueryClient),
+  })
+);
   });
 
   it("should invalidate event queries after creation", async () => {
@@ -213,9 +216,12 @@ describe("Admin Event Mutations", () => {
       );
     });
 
-    expect(deleteEvent).toHaveBeenCalledWith(
-      eventFixture.id
-    );
+  expect(deleteEvent).toHaveBeenCalledWith(
+  eventFixture.id,
+  expect.objectContaining({
+    client: expect.any(QueryClient),
+  })
+);
 
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: eventQueryKeys.all,
@@ -274,8 +280,7 @@ describe("Admin Event Mutations", () => {
         result.current.mutateAsync(eventInput)
       ).rejects.toThrow("Network unavailable");
     });
-
-    expect(createEvent).toHaveBeenCalledTimes(1);
+expect(createEvent).toHaveBeenCalledTimes(1);
   });
 
   it("should refresh inventory after a seat conflict", async () => {
