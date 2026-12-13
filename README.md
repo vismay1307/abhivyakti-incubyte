@@ -4,6 +4,27 @@
 
 # Abhivyakti — Event Ticket Booking System
 
+## Table of Contents
+
+- [A Note of Gratitude](#before-we-begin--a-note-of-gratitude)
+- [How I Built This Project](#how-i-built-this-project--my-decisions-and-ai-collaboration)
+- [Project Overview](#project-overview)
+- [Application Screenshots & UI Previews](#application-screenshots--ui-previews)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Backend Setup](#backend-setup)
+- [Frontend Setup](#frontend-setup)
+- [Running Tests](#running-tests)
+- [My AI Usage](#my-ai-usage)
+- [Testing & Test Reports](#testing--test-reports)
+- [Live Demo](#live-demo)
+- [GitHub Commit History](#github-commit-history)
+
+---
+
 ## Before We Begin — A Note of Gratitude
 
 Before introducing my project, its features, or the commands to run it locally, I would like to express my gratitude to Incubyte.
@@ -77,8 +98,67 @@ The application allows customers to discover events, book tickets, manage their 
 
 The project focuses on clean architecture, test-driven development, secure authentication, data integrity, and concurrency-safe booking operations.
 
----
+## Application Screenshots & UI Previews
 
+### Landing Page
+
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| ![Landing Light](./assets/screenshots/01-landing-page-light.png) | ![Landing Dark](./assets/screenshots/02-landing-dark.png) |
+
+### Authentication
+
+#### Login
+
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| ![Login Light](./assets/screenshots/03-login-light.png) | ![Login Dark](./assets/screenshots/04-login-dark.png) |
+
+#### Registration
+
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| ![Register Light](./assets/screenshots/06-register-light.png) | ![Register Dark](./assets/screenshots/05-register-dark.png) |
+
+#### OTP Verification
+
+![OTP Verification](./assets/screenshots/07-otp.png)
+
+#### Forgot Password
+
+![Forgot Password](./assets/screenshots/08-forgetpass.png)
+
+### Customer Features
+
+> Customer and admin sections include source-code-based UI previews with illustrative demo data.
+
+#### Event Discovery
+
+![Event Discovery](./assets/screenshots/09-event-discovery.png)
+
+#### Event Listings
+
+![Event Listings](./assets/screenshots/10-listed-events.png)
+
+#### My Bookings
+
+![My Bookings](./assets/screenshots/11-mybookings.png)
+
+### Admin Management
+
+#### Admin Dashboard
+
+![Admin Dashboard](./assets/screenshots/12-admindashboard.png)
+
+#### Manage Events
+
+![Manage Events](./assets/screenshots/13-manageevents.png)
+
+#### Create Event
+
+![Create Event](./assets/screenshots/14-create-events.png)
+
+---
 ## Features
 
 ### Customer Features
@@ -625,3 +705,12 @@ Run these commands from the project root.
 **All 1,386 tests passed successfully with zero failures.**
 
 ---
+
+## Live Demo
+
+**Demo link:** https://abhivyakti-incubyte-t8j6.vercel.app/
+
+
+## GitHub Commit History
+
+[View GitHub Commit History](https://github.com/vismay1307/abhivyakti-incubyte/commits/main/)
