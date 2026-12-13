@@ -28,7 +28,6 @@ jobs:
       run:
         working-directory: backend
 
-    # Temporary PostgreSQL database
     services:
       postgres:
         image: postgres:18
@@ -47,13 +46,12 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    # Test-only environment variables
     env:
       NODE_ENV: test
 
       PORT: 5000
 
-      DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/event_booking_test
+      DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/event_booking
 
       TEST_DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/event_booking_test
 
@@ -77,11 +75,9 @@ jobs:
       ADMIN_PASSWORD: CiAdminPassword123!
 
     steps:
-      # 1. Download repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Configure Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -89,27 +85,42 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      # 3. Install dependencies
       - name: Install dependencies
         run: npm ci
 
-      # 4. Verify TypeScript
       - name: TypeScript typecheck
         run: npm run typecheck
 
-      # 5. Apply migrations to test database
+      - name: Verify database isolation
+        run: |
+          node --input-type=module -e '
+            const development = new URL(process.env.DATABASE_URL);
+            const test = new URL(process.env.TEST_DATABASE_URL);
+
+            if (process.env.NODE_ENV !== "test") {
+              throw new Error("CI must use test environment");
+            }
+
+            if (development.pathname === test.pathname) {
+              throw new Error("Test database must be isolated");
+            }
+
+            if (test.pathname !== "/event_booking_test") {
+              throw new Error("Unexpected test database");
+            }
+
+            console.log("Database isolation verified");
+          '
+
       - name: Run database migrations
         run: npm run db:migrate
 
-      # 6. Run unit and integration tests
       - name: Run tests with coverage
         run: npm run test:coverage
 
-      # 7. Verify production build
       - name: Build backend
         run: npm run build
 
-      # 8. Save test coverage
       - name: Upload backend coverage
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,7 +130,6 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      # 9. Save compiled backend
       - name: Upload backend build
         uses: actions/upload-artifact@v4
         with:
