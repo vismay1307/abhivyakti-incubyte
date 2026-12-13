@@ -14,7 +14,7 @@ import {
 const MAX_TIMEOUT = 2_147_483_647;
 
 export function useEventAvailability(
-  event: Event
+  event: Pick<Event, "eventDate" | "availableSeats">
 ) {
   const [, refresh] = useReducer(
     (value: number) => value + 1,

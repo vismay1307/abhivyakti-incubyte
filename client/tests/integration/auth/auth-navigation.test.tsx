@@ -91,11 +91,9 @@ it("should display the customer role", () => {
       },
     });
 
-    expect(
-      screen.getByText("Customer", {
-        exact: true,
-      })
-    ).toBeInTheDocument();
+expect(
+  screen.getByTitle("Customer")
+).toHaveTextContent("Customer");
   });
 
   it("should not display admin navigation to customers", () => {

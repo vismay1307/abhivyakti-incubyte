@@ -9,7 +9,7 @@ export type EventAvailability =
   | "unavailable";
 
 export function getEventAvailability(
-  event: Event,
+  event: Pick<Event, "eventDate" | "availableSeats">,
   now = Date.now()
 ): EventAvailability {
   const startTime = new Date(

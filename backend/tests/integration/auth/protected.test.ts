@@ -7,13 +7,14 @@ import {
 } from "vitest";
 
 import request from "supertest";
-
 import jwt from "jsonwebtoken";
+
+import { randomUUID } from "node:crypto";
+import { inArray } from "drizzle-orm";
 
 import type { Express } from "express";
 
 import { createApp } from "../../../src/app.js";
-
 import { env } from "../../../src/config/index.js";
 
 import {
@@ -21,10 +22,12 @@ import {
   closeDatabase,
 } from "../../../src/db/index.js";
 
+import { users } from "../../../src/db/schema/users.js";
+
 import { generateToken } from "../../../src/utils/jwt.js";
+import { hashPassword } from "../../../src/utils/password.js";
 
 import { authenticate } from "../../../src/middleware/auth.middleware.js";
-
 import { requireRole } from "../../../src/middleware/role.middleware.js";
 
 describe("Protected Routes", () => {
@@ -32,20 +35,26 @@ describe("Protected Routes", () => {
 
   let database: ReturnType<typeof createDatabase>;
 
+  // Generate valid and unique PostgreSQL UUIDs.
   const customer = {
-    userId: "customer-123",
+    id: randomUUID(),
+    name: "Test Customer",
+    email: `customer-${randomUUID()}@example.com`,
     role: "customer" as const,
   };
 
   const admin = {
-    userId: "admin-123",
+    id: randomUUID(),
+    name: "Test Admin",
+    email: `admin-${randomUUID()}@example.com`,
     role: "admin" as const,
   };
 
-  const customerToken = generateToken(customer);
-  const adminToken = generateToken(admin);
+  let customerToken: string;
+  let adminToken: string;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    // Prevent accidental usage of the development database.
     if (
       env.NODE_ENV !== "test" ||
       !env.TEST_DATABASE_URL ||
@@ -56,10 +65,49 @@ describe("Protected Routes", () => {
 
     database = createDatabase(env.TEST_DATABASE_URL);
 
+    const passwordHash = await hashPassword(
+      "TestPassword123!"
+    );
+
+    // Create actual customer and admin accounts.
+    await database.db.insert(users).values([
+      {
+        id: customer.id,
+        full_name: customer.name,
+        email: customer.email,
+        password_hash: passwordHash,
+        role: customer.role,
+        email_verified_at: new Date(),
+        token_version: 0,
+      },
+      {
+        id: admin.id,
+        full_name: admin.name,
+        email: admin.email,
+        password_hash: passwordHash,
+        role: admin.role,
+        email_verified_at: new Date(),
+        token_version: 0,
+      },
+    ]);
+
+    // Generate JWTs using actual database user IDs.
+    customerToken = generateToken({
+      userId: customer.id,
+      role: customer.role,
+      sessionVersion: 0,
+    });
+
+    adminToken = generateToken({
+      userId: admin.id,
+      role: admin.role,
+      sessionVersion: 0,
+    });
+
     app = createApp(
       env.CLIENT_URL,
       (testApp) => {
-        // Test-only admin route
+        // Test-only admin route.
         testApp.get(
           "/test/admin",
           authenticate,
@@ -77,7 +125,19 @@ describe("Protected Routes", () => {
 
   afterAll(async () => {
     if (database) {
-      await closeDatabase(database.pool);
+      try {
+        // Delete only users created by this test suite.
+        await database.db
+          .delete(users)
+          .where(
+            inArray(users.id, [
+              customer.id,
+              admin.id,
+            ])
+          );
+      } finally {
+        await closeDatabase(database.pool);
+      }
     }
   });
 
@@ -99,7 +159,11 @@ describe("Protected Routes", () => {
 
   it("should reject expired tokens", async () => {
     const expiredToken = jwt.sign(
-      customer,
+      {
+        userId: customer.id,
+        role: customer.role,
+        sessionVersion: 0,
+      },
       env.JWT_SECRET,
       {
         algorithm: "HS256",
